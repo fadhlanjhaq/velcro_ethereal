@@ -154,11 +154,34 @@ interface Envelope<T> {
   data: T;
 }
 
-/** Daftar semua produk aktif. */
-export async function getProducts(): Promise<Product[]> {
+/**
+ * Kategori untuk navigasi storefront (menu Collections + filter /shop), dari
+ * GET /api/categories (App\Http\Resources\StorefrontCategoryResource). Backend
+ * hanya mengirim kategori aktif yang punya produk aktif, sudah terurut sesuai
+ * urutan di admin. Berbeda dari `Category` (nested di produk, tanpa description).
+ */
+export interface StorefrontCategory {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+}
+
+/**
+ * Daftar produk aktif. `category` (slug) opsional: hanya produk di kategori
+ * itu (kategori tak dikenal / nonaktif → array kosong dari backend).
+ */
+export async function getProducts(
+  options: { category?: string } = {},
+): Promise<Product[]> {
+  const query = options.category
+    ? `?category=${encodeURIComponent(options.category)}`
+    : "";
   // no-store: katalog kecil & kita ingin data selalu mencerminkan DB (bukan
   // snapshot build-time). Bisa diganti revalidate saat perlu caching nanti.
-  const res = await fetch(apiUrl("/api/products"), { cache: "no-store" });
+  const res = await fetch(apiUrl(`/api/products${query}`), {
+    cache: "no-store",
+  });
 
   if (!res.ok) {
     throw new Error(`Gagal memuat daftar produk (HTTP ${res.status}).`);
@@ -209,6 +232,28 @@ export const getSiteContent = cache(async (): Promise<SiteContent> => {
   const json = (await res.json()) as Envelope<SiteContent>;
   return json.data;
 });
+
+/**
+ * Kategori storefront (lihat StorefrontCategory).
+ *
+ * Dibungkus `cache()` karena dipanggil di (main)/layout.tsx (menu
+ * Collections) DAN di halaman shop (filter) dalam satu request. revalidate 60
+ * seperti site content: kategori jarang berubah, hanya lewat admin.
+ */
+export const getCategories = cache(
+  async (): Promise<StorefrontCategory[]> => {
+    const res = await fetch(apiUrl("/api/categories"), {
+      next: { revalidate: 60 },
+    });
+
+    if (!res.ok) {
+      throw new Error(`Gagal memuat kategori (HTTP ${res.status}).`);
+    }
+
+    const json = (await res.json()) as Envelope<StorefrontCategory[]>;
+    return json.data;
+  },
+);
 
 /** Payload yang dikirim ke POST /api/orders (lihat App\Http\Requests\StoreOrderRequest). */
 export interface CreateOrderPayload {

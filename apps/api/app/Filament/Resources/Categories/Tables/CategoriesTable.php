@@ -9,13 +9,20 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class CategoriesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
-            ->defaultSort('name')
+            // Drag-and-drop urutan → kolom sort_order. Urutan default di admin
+            // sama dengan urutan di website (menu Collections & filter /shop):
+            // sort_order lalu id (lihat CategoryController).
+            ->reorderable('sort_order')
+            ->defaultSort(fn (Builder $query): Builder => $query
+                ->orderBy('sort_order')
+                ->orderBy('id'))
             ->columns([
                 TextColumn::make('name')
                     ->label('Nama')

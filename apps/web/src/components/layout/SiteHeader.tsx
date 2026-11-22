@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { useLenis } from "@/components/SmoothScrollProvider";
 import {
   CollectionsAccordionMobile,
   CollectionsDropdownDesktop,
 } from "@/components/layout/CollectionsNav";
-import type { AnnouncementItem } from "@/lib/api";
+import type { AnnouncementItem, StorefrontCategory } from "@/lib/api";
 import { SHOP_CLOSED_MESSAGE, SHOP_OPEN } from "@/lib/shop-status";
 
 const navLinkClass =
@@ -17,12 +15,13 @@ const navLinkClass =
 
 export default function SiteHeader({
   announcementItems,
+  collectionCategories,
 }: {
   announcementItems: AnnouncementItem[];
+  /** Kategori menu Collections (dari (main)/layout.tsx; [] kalau API gagal). */
+  collectionCategories: StorefrontCategory[];
 }) {
   const { count } = useCart();
-  const pathname = usePathname();
-  const lenisRef = useLenis();
   const headerRef = useRef<HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopNoticeOpen, setShopNoticeOpen] = useState(false);
@@ -70,33 +69,6 @@ export default function SiteHeader({
     };
   }, []);
 
-  const isHome = pathname === "/";
-
-  function handleSectionLink(
-    event: React.MouseEvent<HTMLAnchorElement>,
-    hash: string,
-  ) {
-    setMobileOpen(false);
-
-    // Bukan di homepage → biarkan navigasi default ke "/#hash", browser akan
-    // jump ke section itu setelah halaman baru selesai load.
-    if (!isHome) return;
-
-    const target = document.getElementById(hash);
-    if (!target) return;
-    event.preventDefault();
-
-    // Offset dihitung dari tinggi header aktual (announcement bar bisa wrap
-    // jadi 2 baris di layar sempit) supaya section tidak ketutup fixed header.
-    const offset = -((headerRef.current?.offsetHeight ?? 96) + 16);
-
-    if (lenisRef?.current) {
-      lenisRef.current.scrollTo(target, { offset });
-    } else {
-      target.scrollIntoView({ behavior: "smooth" });
-    }
-  }
-
   return (
     <header ref={headerRef} className="fixed inset-x-0 top-0 z-50">
       {/* Announcement bar — disembunyikan total kalau tidak ada item (mis. API
@@ -141,7 +113,7 @@ export default function SiteHeader({
             <nav className="hidden items-center gap-8 lg:flex">
               <CollectionsDropdownDesktop
                 triggerClassName={navLinkClass}
-                onSectionLink={handleSectionLink}
+                categories={collectionCategories}
               />
               <Link href="/kontak" className={navLinkClass}>
                 Kontak
@@ -249,7 +221,8 @@ export default function SiteHeader({
           <nav className="flex flex-col border-t border-cream/10 bg-ink px-6 py-4 lg:hidden">
             <CollectionsAccordionMobile
               triggerClassName={`${navLinkClass} py-3`}
-              onSectionLink={handleSectionLink}
+              categories={collectionCategories}
+              onNavigate={() => setMobileOpen(false)}
             />
             <Link
               href="/kontak"

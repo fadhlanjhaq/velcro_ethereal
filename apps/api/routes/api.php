@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BiteshipWebhookController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
@@ -22,6 +23,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{slug}', [ProductController::class, 'show']);
 Route::get('/site-content', [SiteContentController::class, 'index']);
+
+// Kategori untuk menu Collections + filter /shop (hanya yang aktif & punya
+// produk aktif). Publik, tanpa middleware — konsisten dengan /products.
+Route::get('/categories', [CategoryController::class, 'index']);
 
 // Checkout: buat order dari cart + minta Snap token Midtrans. Publik (guest
 // checkout), tanpa middleware — konsisten dengan route di atas.
