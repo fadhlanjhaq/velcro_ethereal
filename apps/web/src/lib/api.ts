@@ -255,6 +255,45 @@ export const getCategories = cache(
   },
 );
 
+/**
+ * Produk untuk carousel cutout di beranda, dari GET /api/home-products
+ * (App\Http\Resources\HomeProductResource). Backend hanya mengirim produk
+ * aktif yang ditandai "Tampilkan di beranda" DAN punya foto cutout, sudah
+ * terurut sesuai halaman admin "Carousel Beranda".
+ */
+export interface HomeProduct {
+  id: number;
+  name: string;
+  slug: string;
+  /** String decimal seperti Product.base_price, mis. "850000.00". */
+  base_price: string;
+  category: { name: string; slug: string } | null;
+  /** Foto PNG/WebP transparan untuk panggung carousel. */
+  cutout_url: string;
+  /** Foto pertama produk (thumbnail keranjang), null kalau belum ada. */
+  image_url: string | null;
+  /** Skala foto di carousel dalam persen (50–100). */
+  home_scale: number;
+  variants: ProductVariant[];
+}
+
+/**
+ * Produk carousel beranda. no-store seperti katalog: stok varian dipakai
+ * langsung untuk tombol Checkout di panel, jadi harus akurat.
+ */
+export async function getHomeProducts(): Promise<HomeProduct[]> {
+  const res = await fetch(apiUrl("/api/home-products"), {
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    throw new Error(`Gagal memuat produk beranda (HTTP ${res.status}).`);
+  }
+
+  const json = (await res.json()) as Envelope<HomeProduct[]>;
+  return json.data;
+}
+
 /** Payload yang dikirim ke POST /api/orders (lihat App\Http\Requests\StoreOrderRequest). */
 export interface CreateOrderPayload {
   /** UUID per percobaan checkout — backend men-dedup klik ganda / retry. */

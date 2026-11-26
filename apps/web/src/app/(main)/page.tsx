@@ -4,7 +4,7 @@ import BrandStory from "@/components/landing/BrandStory";
 import FeaturedProducts from "@/components/landing/FeaturedProducts";
 import Craftsmanship from "@/components/landing/Craftsmanship";
 import ClosingCta from "@/components/landing/ClosingCta";
-import { getProducts, getSiteContent } from "@/lib/api";
+import { getHomeProducts, getProducts, getSiteContent } from "@/lib/api";
 
 export const metadata: Metadata = {
   title: "Velcro Ethereal",
@@ -20,16 +20,22 @@ export const metadata: Metadata = {
  * cache() React membuat keduanya berbagi satu HTTP call per request.
  */
 export default async function Home() {
-  const [products, content] = await Promise.all([
+  // getHomeProducts gagal → [] supaya section koleksi jatuh ke grid lama,
+  // bukan menggagalkan seluruh beranda.
+  const [products, content, homeProducts] = await Promise.all([
     getProducts(),
     getSiteContent(),
+    getHomeProducts().catch((error: unknown) => {
+      console.error(error);
+      return [];
+    }),
   ]);
 
   return (
     <main className="flex-1">
       <Hero content={content.hero} />
       <BrandStory content={content.brand_story} />
-      <FeaturedProducts products={products} />
+      <FeaturedProducts products={products} homeProducts={homeProducts} />
       <Craftsmanship content={content.craftsmanship} />
       <ClosingCta content={content.closing_cta} />
     </main>

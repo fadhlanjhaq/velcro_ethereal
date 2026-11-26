@@ -61,6 +61,16 @@ ENV NEXT_PUBLIC_MIDTRANS_CLIENT_KEY=$NEXT_PUBLIC_MIDTRANS_CLIENT_KEY
 ARG NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION=false
 ENV NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION=$NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION
 
+# Disable next/image optimization (images.unoptimized in next.config.ts) — for
+# the LOCAL docker stack only, set via docker-compose.override.yml. Locally the
+# photo URLs are http://localhost:8080/storage/..., which remotePatterns does
+# not allow and which the optimizer inside this container could not reach
+# anyway (its localhost is not nginx). Read at `npm run build` like the flags
+# above. Defaults to false: the production build command in docs/deploy.md does
+# not pass this arg, so production keeps image optimization on.
+ARG NEXT_IMAGE_UNOPTIMIZED=false
+ENV NEXT_IMAGE_UNOPTIMIZED=$NEXT_IMAGE_UNOPTIMIZED
+
 # Requires `output: 'standalone'` in next.config.ts (produces .next/standalone).
 RUN npm run build
 

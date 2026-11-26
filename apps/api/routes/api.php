@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BiteshipWebhookController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\HomeProductController;
 use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
@@ -27,6 +28,10 @@ Route::get('/site-content', [SiteContentController::class, 'index']);
 // Kategori untuk menu Collections + filter /shop (hanya yang aktif & punya
 // produk aktif). Publik, tanpa middleware — konsisten dengan /products.
 Route::get('/categories', [CategoryController::class, 'index']);
+
+// Carousel produk cutout di beranda (aktif + "Tampilkan di beranda" + punya
+// foto cutout), urut sesuai halaman admin "Carousel Beranda". Publik.
+Route::get('/home-products', [HomeProductController::class, 'index']);
 
 // Checkout: buat order dari cart + minta Snap token Midtrans. Publik (guest
 // checkout), tanpa middleware — konsisten dengan route di atas.

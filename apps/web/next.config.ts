@@ -40,6 +40,14 @@ const nextConfig: NextConfig = {
     // proteksi SSRF tetap utuh saat domain production (bukan IP privat) nanti
     // dipakai.
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+    // Saklar build-time untuk stack Docker LOKAL saja (build-arg
+    // NEXT_IMAGE_UNOPTIMIZED=true dari docker-compose.override.yml): foto
+    // lokal berasal dari http://localhost:8080/storage/..., yang tidak ada di
+    // remotePatterns dan tidak bisa dijangkau optimizer dari dalam container
+    // web. Saat aktif, browser memuat src apa adanya. Dibaca saat build (ikut
+    // ter-inline ke output standalone); production tidak mengirim arg ini →
+    // false → optimasi tetap aktif.
+    unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === "true",
   },
 
   // Proxy /api/* ke Laravel supaya dari sisi browser request terlihat

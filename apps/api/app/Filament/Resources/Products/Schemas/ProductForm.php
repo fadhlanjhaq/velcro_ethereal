@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
@@ -67,6 +69,37 @@ class ProductForm
                     ->label('Publikasikan ke situs')
                     ->helperText('Kalau aktif, produk langsung tampil di katalog publik (GET /api/products). Matikan untuk menyembunyikannya dari situs.')
                     ->default(true),
+                Section::make('Carousel Beranda')
+                    ->description('Carousel produk di section koleksi halaman beranda. Urutan diatur di menu "Carousel Beranda".')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->schema([
+                        Toggle::make('featured_on_home')
+                            ->label('Tampilkan di beranda')
+                            ->default(false)
+                            ->columnSpanFull(),
+                        FileUpload::make('cutout_image_path')
+                            ->label('Foto Cutout (Beranda)')
+                            ->image()
+                            ->disk('public')
+                            ->directory('products/cutouts')
+                            // Setelah image() (yang mengisi image/*) supaya hanya
+                            // PNG & WebP — format yang mendukung transparansi.
+                            ->acceptedFileTypes(['image/png', 'image/webp'])
+                            ->maxSize(5120)
+                            ->helperText("PNG/WebP berlatar transparan. Produk hanya tampil di carousel beranda kalau 'Tampilkan di beranda' aktif DAN foto ini sudah diisi.")
+                            ->columnSpanFull(),
+                        TextInput::make('home_scale')
+                            ->label('Skala di carousel (%)')
+                            ->required()
+                            ->numeric()
+                            ->integer()
+                            ->default(100)
+                            ->minValue(50)
+                            ->maxValue(100)
+                            ->suffix('%')
+                            ->helperText('Kecilkan untuk produk berukuran kecil (topi, sandal).'),
+                    ]),
             ]);
     }
 }
