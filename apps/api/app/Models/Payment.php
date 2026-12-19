@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'order_id', 'midtrans_transaction_id', 'midtrans_order_id', 'snap_token',
     'payment_method', 'status', 'transaction_status', 'fraud_status',
     'amount', 'gross_amount', 'paid_at', 'raw_response', 'expiry_time',
+    'redirect_url', 'instruction_email_sent_at', 'paid_email_sent_at', 'admin_notified_at',
 ])]
 class Payment extends Model
 {
@@ -31,6 +32,9 @@ class Payment extends Model
             'paid_at' => 'datetime',
             'raw_response' => 'array',
             'expiry_time' => 'datetime',
+            'instruction_email_sent_at' => 'datetime',
+            'paid_email_sent_at' => 'datetime',
+            'admin_notified_at' => 'datetime',
         ];
     }
 

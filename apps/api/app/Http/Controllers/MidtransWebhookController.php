@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Services\MidtransService;
 use App\Services\MidtransStatusTranslator;
+use App\Services\OrderMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ class MidtransWebhookController extends Controller
     public function __construct(
         private readonly MidtransService $midtrans,
         private readonly MidtransStatusTranslator $translator,
+        private readonly OrderMailService $mails,
     ) {}
 
     public function handle(Request $request): JsonResponse
@@ -88,7 +90,7 @@ class MidtransWebhookController extends Controller
         }
 
         try {
-            $this->applyOfficialStatus($payment->id, $orderId, $official);
+            $firstTransitionToPaid = $this->applyOfficialStatus($payment->id, $orderId, $official);
         } catch (UnknownMidtransStatusException $e) {
             Log::error('Midtrans webhook: status transaksi tidak dikenal, tidak diproses.', [
                 'order_id' => $orderId,
@@ -110,6 +112,21 @@ class MidtransWebhookController extends Controller
             throw $e;
         }
 
+        // Email "lunas" (pembeli + admin): hanya pada transisi PERTAMA ke paid,
+        // SETELAH DB::transaction di applyOfficialStatus() commit — notifikasi
+        // ulang tidak sampai ke sini dengan true. Sinkron (belum ada worker
+        // queue). OrderMailService tidak pernah melempar exception, dan kedua
+        // email independen, jadi response ke Midtrans tetap 200 apa pun hasil
+        // pengiriman email (lihat docs/decisions/email-transactional.md).
+        if ($firstTransitionToPaid) {
+            $order = Order::query()->find($payment->order_id);
+
+            if ($order !== null) {
+                $this->mails->sendPaymentConfirmed($order);
+                $this->mails->sendAdminPaidNotification($order);
+            }
+        }
+
         return $this->ok();
     }
 
@@ -119,11 +136,18 @@ class MidtransWebhookController extends Controller
      * masuk bersamaan untuk order yang sama).
      *
      * @param  array<string, mixed>  $official  full response Transaction::status()
+     * @return bool true kalau transaksi yang BARU SAJA commit ini adalah
+     *              transisi pertama payment ke "paid" (pemicu email lunas)
      *
      * @throws UnknownMidtransStatusException
      */
-    private function applyOfficialStatus(int $paymentId, string $orderId, array $official): void
+    private function applyOfficialStatus(int $paymentId, string $orderId, array $official): bool
     {
+        // Diisi dari dalam closure transaksi (by reference). Dibaca SETELAH
+        // DB::transaction selesai: kalau transaksi rollback, exception naik dan
+        // nilai ini tidak pernah dikembalikan.
+        $firstTransitionToPaid = false;
+
         $transactionStatus = isset($official['transaction_status'])
             ? (string) $official['transaction_status']
             : '';
@@ -136,7 +160,7 @@ class MidtransWebhookController extends Controller
         $newStatus = $this->translator->mapToPaymentStatus($transactionStatus, $fraudStatus);
 
         DB::transaction(function () use (
-            $paymentId, $orderId, $official, $transactionStatus, $fraudStatus, $newStatus
+            $paymentId, $orderId, $official, $transactionStatus, $fraudStatus, $newStatus, &$firstTransitionToPaid
         ): void {
             /** @var Payment $payment */
             $payment = Payment::query()
@@ -209,6 +233,8 @@ class MidtransWebhookController extends Controller
                 $order->update(['status' => $orderStatus]);
             }
         });
+
+        return $firstTransitionToPaid;
     }
 
     /**

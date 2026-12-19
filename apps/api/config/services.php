@@ -18,6 +18,8 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    // Dibaca transport mailer 'resend' bawaan Laravel (MailManager membaca
+    // services.resend.key) — butuh package resend/resend-php.
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],
@@ -90,6 +92,14 @@ return [
             'signature_key' => env('BITESHIP_WEBHOOK_SIGNATURE_KEY'),
             'signature_secret' => env('BITESHIP_WEBHOOK_SIGNATURE_SECRET'),
         ],
+    ],
+
+    // Email transaksional order (lihat docs/decisions/email-transactional.md).
+    'order_mail' => [
+        // Penerima notifikasi "order baru lunas" untuk admin toko. SENGAJA
+        // terpisah dari ADMIN_EMAIL (itu daftar akses panel /admin). Kosong =
+        // email admin dilewati dengan Log::warning, bukan error.
+        'notify_email' => env('ORDER_NOTIFY_EMAIL'),
     ],
 
     // Aturan checkout milik toko (bukan milik satu vendor), dipakai bersama

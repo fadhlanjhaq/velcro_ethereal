@@ -115,4 +115,21 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Global "Reply-To" Address
+    |--------------------------------------------------------------------------
+    |
+    | Balasan pembeli atas email transaksional diarahkan ke alamat ini (lihat
+    | docs/decisions/email-transactional.md). Aman bila env kosong: MailManager
+    | hanya memasang Reply-To global kalau `address` terisi, jadi tanpa env
+    | email tetap terkirim tanpa header Reply-To.
+    |
+    */
+
+    'reply_to' => [
+        'address' => env('MAIL_REPLY_TO_ADDRESS'),
+        'name' => env('MAIL_REPLY_TO_NAME'),
+    ],
+
 ];

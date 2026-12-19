@@ -18,6 +18,7 @@ use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Services\CheckoutPricing;
 use App\Services\MidtransService;
+use App\Services\OrderMailService;
 use App\Services\Shipping\ShippingQuoteService;
 use App\Services\Shipping\ShippingRate;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -64,6 +65,7 @@ class OrderController extends Controller
         StoreOrderRequest $request,
         MidtransService $midtrans,
         ShippingQuoteService $quotes,
+        OrderMailService $mails,
     ): JsonResponse {
         $data = $request->validated();
 
@@ -142,6 +144,20 @@ class OrderController extends Controller
                 ['message' => 'Gagal menghubungi payment gateway, coba lagi.'],
                 502,
             );
+        }
+
+        // Email instruksi bayar: SETELAH transaksi commit, HANYA untuk order
+        // yang baru dibuat di request ini (jalur idempotency replay di atas
+        // sudah return lebih dulu). Sinkron — production belum punya worker
+        // queue. OrderMailService tidak pernah melempar exception, jadi
+        // kegagalan email tidak mengubah response 201 (lihat
+        // docs/decisions/email-transactional.md).
+        $createdOrder = Order::query()
+            ->where('order_number', $payload['order_number'])
+            ->first();
+
+        if ($createdOrder !== null) {
+            $mails->sendPaymentInstruction($createdOrder);
         }
 
         return response()->json(['data' => $payload], 201);
@@ -438,7 +454,7 @@ class OrderController extends Controller
             'gross_amount' => $grossAmount,
         ]);
 
-        $snapToken = $midtrans->createSnapToken([
+        $snap = $midtrans->createTransaction([
             'transaction_details' => [
                 'order_id' => $payment->midtrans_order_id,
                 'gross_amount' => $grossAmount,
@@ -451,8 +467,14 @@ class OrderController extends Controller
             ],
         ]);
 
-        // Simpan snap_token yang berhasil didapat.
-        $payment->update(['snap_token' => $snapToken]);
+        $snapToken = $snap['token'];
+
+        // Simpan snap_token + redirect_url (tautan "Bayar Sekarang" di email
+        // instruksi bayar) yang berhasil didapat.
+        $payment->update([
+            'snap_token' => $snapToken,
+            'redirect_url' => $snap['redirect_url'],
+        ]);
 
         return [
             'order_number' => $order->order_number,

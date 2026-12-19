@@ -30,22 +30,41 @@ class MidtransService
     }
 
     /**
-     * Minta Snap token untuk satu transaksi.
+     * Buat transaksi Snap: kembalikan token (untuk popup snap.pay di frontend)
+     * DAN redirect_url (halaman pembayaran Snap yang bisa dibuka langsung —
+     * dipakai tombol "Bayar Sekarang" di email instruksi bayar).
+     *
+     * Snap::createTransaction() adalah endpoint yang sama dengan
+     * Snap::getSnapToken() (getSnapToken hanya mengambil ->token dari
+     * hasilnya), jadi perilaku ke Midtrans tidak berubah.
      *
      * @param  array<string, mixed>  $params  payload Snap (transaction_details, item_details, customer_details, ...)
+     * @return array{token: string, redirect_url: string|null}
      *
-     * @throws PaymentGatewayException  kalau Midtrans menolak / tidak bisa dihubungi
+     * @throws PaymentGatewayException  kalau Midtrans menolak / tidak bisa dihubungi / token kosong
      */
-    public function createSnapToken(array $params): string
+    public function createTransaction(array $params): array
     {
         try {
-            return Snap::getSnapToken($params);
+            $response = Snap::createTransaction($params);
         } catch (Throwable $e) {
             throw new PaymentGatewayException(
                 'Gagal meminta Snap token dari Midtrans: '.$e->getMessage(),
                 previous: $e,
             );
         }
+
+        $token = isset($response->token) ? (string) $response->token : '';
+
+        if ($token === '') {
+            throw new PaymentGatewayException('Midtrans tidak mengembalikan Snap token.');
+        }
+
+        $redirectUrl = isset($response->redirect_url) && $response->redirect_url !== ''
+            ? (string) $response->redirect_url
+            : null;
+
+        return ['token' => $token, 'redirect_url' => $redirectUrl];
     }
 
     /**
