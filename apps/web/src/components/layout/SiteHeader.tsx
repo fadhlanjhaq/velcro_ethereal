@@ -8,7 +8,9 @@ import {
   CollectionsDropdownDesktop,
 } from "@/components/layout/CollectionsNav";
 import type { AnnouncementItem, StorefrontCategory } from "@/lib/api";
-import { SHOP_CLOSED_MESSAGE, SHOP_OPEN } from "@/lib/shop-status";
+import { SHOP_OPEN } from "@/lib/shop-status";
+import { useT } from "@/i18n/LocaleProvider";
+import LocaleSwitcher from "@/components/layout/LocaleSwitcher";
 
 const navLinkClass =
   "font-jost text-xs font-medium uppercase tracking-[0.25em] text-cream/80 transition-colors hover:text-gold";
@@ -22,6 +24,7 @@ export default function SiteHeader({
   collectionCategories: StorefrontCategory[];
 }) {
   const { count } = useCart();
+  const t = useT();
   const headerRef = useRef<HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopNoticeOpen, setShopNoticeOpen] = useState(false);
@@ -116,8 +119,9 @@ export default function SiteHeader({
                 categories={collectionCategories}
               />
               <Link href="/kontak" className={navLinkClass}>
-                Kontak
+                {t.header.contact}
               </Link>
+              <LocaleSwitcher className="flex" />
             </nav>
 
             <div className="flex items-center gap-3">
@@ -125,7 +129,7 @@ export default function SiteHeader({
               <Link
                 href="/cart"
                 className="group relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-gold/40 text-cream transition-colors hover:border-gold hover:text-gold"
-                aria-label={`Keranjang${count > 0 ? `, ${count} item` : ""}`}
+                aria-label={t.header.cart(count)}
               >
                 <svg
                   width="17"
@@ -154,7 +158,7 @@ export default function SiteHeader({
                     type="button"
                     onClick={() => setShopNoticeOpen((open) => !open)}
                     aria-expanded={shopNoticeOpen}
-                    aria-label="Shop sedang dikembangkan"
+                    aria-label={t.header.shopClosedLabel}
                     className="group relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-gold/40 text-cream transition-colors hover:border-gold hover:text-gold"
                   >
                 <svg
@@ -179,9 +183,9 @@ export default function SiteHeader({
                       className="font-jost absolute right-0 top-full mt-3 w-60 rounded-sm border border-gold/40 bg-ink p-4 text-left text-xs leading-relaxed text-cream/80 shadow-lg"
                     >
                       <p className="mb-1 font-semibold uppercase tracking-[0.2em] text-gold">
-                        Segera Hadir
+                        {t.header.shopClosedTitle}
                       </p>
-                      {SHOP_CLOSED_MESSAGE}
+                      {t.header.shopClosedMessage}
                     </div>
                   )}
                 </div>
@@ -191,7 +195,7 @@ export default function SiteHeader({
                 type="button"
                 onClick={() => setMobileOpen((open) => !open)}
                 aria-expanded={mobileOpen}
-                aria-label={mobileOpen ? "Tutup menu" : "Buka menu"}
+                aria-label={mobileOpen ? t.header.closeMenu : t.header.openMenu}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-cream/20 text-cream transition-colors hover:border-gold hover:text-gold lg:hidden"
               >
                 <svg
@@ -229,8 +233,9 @@ export default function SiteHeader({
               onClick={() => setMobileOpen(false)}
               className={`${navLinkClass} py-3`}
             >
-              Kontak
+              {t.header.contact}
             </Link>
+            <LocaleSwitcher className="flex border-t border-cream/10 py-4 mt-1" />
           </nav>
         )}
       </div>

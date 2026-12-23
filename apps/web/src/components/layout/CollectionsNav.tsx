@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { StorefrontCategory } from "@/lib/api";
 import { SHOP_CLOSED_PATH, SHOP_OPEN } from "@/lib/shop-status";
+import { useT } from "@/i18n/LocaleProvider";
 
 /**
  * Menu "Collections" di navbar (dropdown desktop + accordion mobile).
@@ -39,6 +40,7 @@ export function CollectionsDropdownDesktop({
   triggerClassName: string;
   categories: StorefrontCategory[];
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -83,7 +85,7 @@ export function CollectionsDropdownDesktop({
   if (!hasCategories) {
     return (
       <Link href={COLLECTIONS_HREF} className={triggerClassName}>
-        Collections
+        {t.collections.label}
       </Link>
     );
   }
@@ -91,7 +93,7 @@ export function CollectionsDropdownDesktop({
   return (
     <div
       ref={containerRef}
-      className="relative"
+      className="relative flex"
       onMouseEnter={() => {
         cancelClose();
         setOpen(true);
@@ -105,7 +107,7 @@ export function CollectionsDropdownDesktop({
         aria-haspopup="true"
         aria-expanded={open}
       >
-        Collections
+        {t.collections.label}
       </Link>
 
       <div
@@ -142,6 +144,7 @@ export function CollectionsAccordionMobile({
   /** Dipanggil saat link diklik — SiteHeader menutup menu mobile. */
   onNavigate: () => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const hasCategories = categories.length > 0;
 
@@ -153,7 +156,7 @@ export function CollectionsAccordionMobile({
           onClick={onNavigate}
           className={triggerClassName}
         >
-          Collections
+          {t.collections.label}
         </Link>
         {hasCategories && (
           <button
@@ -161,7 +164,9 @@ export function CollectionsAccordionMobile({
             onClick={() => setOpen((prev) => !prev)}
             aria-expanded={open}
             aria-label={
-              open ? "Tutup kategori Collections" : "Buka kategori Collections"
+              open
+                ? t.collections.closeCategories
+                : t.collections.openCategories
             }
             className="flex h-8 w-8 items-center justify-center text-cream/70 transition-colors hover:text-gold"
           >

@@ -13,9 +13,6 @@ export const SHOP_OPEN = process.env.NEXT_PUBLIC_SHOP_OPEN === "true";
 /** Tujuan semua jalur belanja selama shop tutup. */
 export const SHOP_CLOSED_PATH = "/shop-segera";
 
-export const SHOP_CLOSED_MESSAGE =
-  "Halaman shop sedang dalam pengembangan. Segera hadir.";
-
 /** Path yang dikunci saat shop tutup. Exact match agar /shop-segera lolos. */
 export function isShopPath(pathname: string): boolean {
   return (

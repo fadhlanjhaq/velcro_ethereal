@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
+import { getLocale } from "@/i18n/get-locale";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 
 // Body: sans netral (pengganti Calibri yang diminta brief — bukan web font).
 const geistSans = Geist({
@@ -40,17 +42,25 @@ export const metadata: Metadata = {
  * route group (main)/layout.tsx supaya halaman standalone seperti /info
  * (link-in-bio, dibuka dari bio Instagram) TIDAK mewarisi header/footer/cart.
  */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Bahasa dari cookie velcro_locale (default "id"). Membaca cookie membuat
+  // semua route dinamis — disengaja. Ke client hanya dioper string locale;
+  // LocaleProvider sengaja tanpa key={locale} supaya ganti bahasa
+  // (router.refresh) tidak me-remount pohon dan mengosongkan keranjang.
+  const locale = await getLocale();
+
   return (
     <html
-      lang="id"
+      lang={locale}
       className={`${geistSans.variable} ${cormorant.variable} ${jost.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }
