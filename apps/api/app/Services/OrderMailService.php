@@ -7,6 +7,7 @@ use App\Mail\PaymentConfirmedMail;
 use App\Mail\PaymentInstructionMail;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Support\BuyerLocale;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -32,11 +33,12 @@ use Throwable;
 class OrderMailService
 {
     /**
-     * Bahasa email. Teks ada di lang/{locale}/emails.php. Dipasang eksplisit
-     * per email karena APP_LOCALE aplikasi bukan 'id'. Nanti (bilingual) bisa
-     * diganti dengan kolom locale per order.
+     * Bahasa email admin — selalu Indonesia. Email pembeli memakai
+     * orders.locale. Teks ada di lang/{locale}/emails.php; locale dipasang
+     * eksplisit per email supaya tidak bergantung pada APP_LOCALE maupun locale
+     * request (mis. webhook Midtrans).
      */
-    private const LOCALE = 'id';
+    private const ADMIN_LOCALE = 'id';
 
     /**
      * Email instruksi bayar ke pembeli, saat order baru dibuat (pending).
@@ -47,6 +49,7 @@ class OrderMailService
             $order,
             'instruction_email_sent_at',
             'instruksi bayar',
+            BuyerLocale::normalize($order->locale),
             fn (Order $o): ?string => $o->guest_email,
             fn (Order $o): Mailable => new PaymentInstructionMail($o),
         );
@@ -61,6 +64,7 @@ class OrderMailService
             $order,
             'paid_email_sent_at',
             'konfirmasi lunas',
+            BuyerLocale::normalize($order->locale),
             fn (Order $o): ?string => $o->guest_email,
             fn (Order $o): Mailable => new PaymentConfirmedMail($o),
         );
@@ -76,6 +80,7 @@ class OrderMailService
             $order,
             'admin_notified_at',
             'notifikasi admin',
+            self::ADMIN_LOCALE,
             fn (): ?string => config('services.order_mail.notify_email'),
             fn (Order $o): Mailable => new NewPaidOrderAdminMail($o),
         );
@@ -84,6 +89,7 @@ class OrderMailService
     /**
      * @param  string  $marker  kolom penanda di payments
      * @param  string  $label  nama email untuk log
+     * @param  string  $locale  bahasa email (id|en)
      * @param  callable(Order): ?string  $recipient
      * @param  callable(Order): Mailable  $makeMail
      */
@@ -91,6 +97,7 @@ class OrderMailService
         Order $order,
         string $marker,
         string $label,
+        string $locale,
         callable $recipient,
         callable $makeMail,
     ): void {
@@ -128,7 +135,7 @@ class OrderMailService
                 return;
             }
 
-            Mail::to($to)->locale(self::LOCALE)->send($makeMail($order));
+            Mail::to($to)->locale($locale)->send($makeMail($order));
             $sent = true;
 
             // Hanya sampai sini kalau send() tidak melempar exception.

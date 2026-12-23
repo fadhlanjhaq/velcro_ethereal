@@ -5,13 +5,18 @@ import { getProductBySlug } from "@/lib/api";
 import PhotoFallback from "@/components/shop/PhotoFallback";
 import ProductGallery from "@/components/shop/ProductGallery";
 import ProductPurchasePanel from "@/components/shop/ProductPurchasePanel";
-import { getT } from "@/i18n/get-locale";
+import { getLocale, getT } from "@/i18n/get-locale";
+import { pickText } from "@/i18n/localized";
 
 export async function generateMetadata(
   props: PageProps<"/shop/[slug]">,
 ): Promise<Metadata> {
   const { slug } = await props.params;
-  const [product, t] = await Promise.all([getProductBySlug(slug), getT()]);
+  const [product, locale, t] = await Promise.all([
+    getProductBySlug(slug),
+    getLocale(),
+    getT(),
+  ]);
 
   if (!product) {
     return { title: t.meta.productNotFoundTitle };
@@ -19,7 +24,7 @@ export async function generateMetadata(
 
   return {
     title: `${product.name} — Velcro Ethereal`,
-    description: product.description,
+    description: pickText(locale, product.description, product.description_en),
   };
 }
 
@@ -34,7 +39,11 @@ export default async function ProductDetailPage(
   props: PageProps<"/shop/[slug]">,
 ) {
   const { slug } = await props.params;
-  const [product, t] = await Promise.all([getProductBySlug(slug), getT()]);
+  const [product, locale, t] = await Promise.all([
+    getProductBySlug(slug),
+    getLocale(),
+    getT(),
+  ]);
 
   if (!product) {
     notFound();
@@ -78,10 +87,10 @@ export default async function ProductDetailPage(
               {product.name}
             </h1>
             <p className="mt-4 text-lg italic leading-relaxed text-cream/70">
-              {product.story}
+              {pickText(locale, product.story, product.story_en)}
             </p>
             <p className="mt-8 max-w-prose text-base leading-relaxed text-cream/80">
-              {product.description}
+              {pickText(locale, product.description, product.description_en)}
             </p>
 
             <div className="mt-10 border-t border-cream/10 pt-10">

@@ -22,8 +22,11 @@ class ProductResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
+            // *_en opsional (null = belum diisi); web yang memilih sesuai bahasa.
             'description' => $this->description,
+            'description_en' => $this->description_en,
             'story' => $this->story,
+            'story_en' => $this->story_en,
             // decimal:2 cast → string di JSON, mis. "850000.00".
             'base_price' => $this->base_price,
             'category' => new CategoryResource($this->whenLoaded('category')),

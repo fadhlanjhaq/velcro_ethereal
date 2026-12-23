@@ -52,7 +52,10 @@ export interface MockProduct {
   name: string;
   slug: string;
   description: string;
+  /** Versi Inggris opsional (null / kosong = belum diisi) — lihat pickText(). */
+  description_en?: string | null;
   story: string;
+  story_en?: string | null;
   /** decimal:2 → string di JSON Laravel, mis. "850000.00" */
   base_price: string;
   category: MockCategory;

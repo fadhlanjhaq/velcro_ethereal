@@ -31,7 +31,58 @@ abstract class OrderMailable extends Mailable
     }
 
     /**
-     * Data bersama untuk semua template order.
+     * Estimasi Biteship ("1 - 2 days", "1 days") → bahasa email: "1–2 hari" /
+     * "1–2 days" / "1 day". Aturan sama dengan formatEtd() di halaman checkout;
+     * format yang tidak dikenali (mis. satuan jam) ditampilkan apa adanya.
+     */
+    private function formatEtd(?string $etd): ?string
+    {
+        if (! preg_match('/^(\d+)(?:\s*-\s*(\d+))?\s*(?:days?|hari)$/i', trim((string) $etd), $match)) {
+            return $etd;
+        }
+
+        $from = (int) $match[1];
+        $to = (int) ($match[2] ?? $from);
+        $min = min($from, $to);
+        $max = max($from, $to);
+
+        return trans_choice('emails.common.etd_days', $max, [
+            'days' => $min === $max ? (string) $min : "{$min}–{$max}",
+        ]);
+    }
+
+    /**
+     * Baris alamat siap tampil. Alamat gabungan disimpan berlabel Indonesia
+     * ("Catatan kurir: …", lihat OrderController::composeDisplayAddress) karena
+     * juga dibaca admin; di email, labelnya mengikuti bahasa email.
+     *
+     * @param  array<string, mixed>  $address
+     * @return array<int, string>
+     */
+    private function addressLines(array $address): array
+    {
+        $lines = array_values(array_filter(
+            array_map('trim', explode("\n", (string) ($address['address'] ?? ''))),
+            fn (string $line): bool => $line !== '',
+        ));
+
+        if (trim((string) ($address['courier_note'] ?? '')) === '') {
+            return $lines;
+        }
+
+        $storedLabel = 'Catatan kurir: ';
+
+        return array_map(
+            fn (string $line): string => str_starts_with($line, $storedLabel)
+                ? __('emails.common.courier_note', ['note' => substr($line, strlen($storedLabel))])
+                : $line,
+            $lines,
+        );
+    }
+
+    /**
+     * Data bersama untuk semua template order. Dipanggil dari content(), yang
+     * dijalankan Laravel di dalam locale email.
      *
      * @return array<string, mixed>
      */
@@ -77,14 +128,11 @@ abstract class OrderMailable extends Mailable
             'phone' => $address['phone'] ?? null,
             // `address` = alamat gabungan siap tampil (multi-baris), ada di
             // order lama maupun baru.
-            'addressLines' => array_values(array_filter(
-                array_map('trim', explode("\n", (string) ($address['address'] ?? ''))),
-                fn (string $line): bool => $line !== '',
-            )),
+            'addressLines' => $this->addressLines($address),
             'postalCode' => $address['postal_code'] ?? null,
             'courierName' => $courierName !== '' ? $courierName : null,
             'serviceName' => $shipment?->service_name,
-            'etd' => $shipment?->etd,
+            'etd' => $this->formatEtd($shipment?->etd),
             'siteUrl' => rtrim((string) config('app.url'), '/'),
         ];
     }

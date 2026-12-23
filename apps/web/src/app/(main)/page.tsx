@@ -5,6 +5,8 @@ import FeaturedProducts from "@/components/landing/FeaturedProducts";
 import Craftsmanship from "@/components/landing/Craftsmanship";
 import ClosingCta from "@/components/landing/ClosingCta";
 import { getHomeProducts, getProducts, getSiteContent } from "@/lib/api";
+import { getLocale } from "@/i18n/get-locale";
+import { localizeSiteContent } from "@/i18n/localized";
 
 export const metadata: Metadata = {
   title: "Velcro Ethereal",
@@ -22,14 +24,16 @@ export const metadata: Metadata = {
 export default async function Home() {
   // getHomeProducts gagal → [] supaya section koleksi jatuh ke grid lama,
   // bukan menggagalkan seluruh beranda.
-  const [products, content, homeProducts] = await Promise.all([
+  const [products, siteContent, homeProducts, locale] = await Promise.all([
     getProducts(),
     getSiteContent(),
     getHomeProducts().catch((error: unknown) => {
       console.error(error);
       return [];
     }),
+    getLocale(),
   ]);
+  const content = localizeSiteContent(siteContent, locale);
 
   return (
     <main className="flex-1">

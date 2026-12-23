@@ -10,6 +10,8 @@ import {
   type AnnouncementItem,
   type StorefrontCategory,
 } from "@/lib/api";
+import { getLocale } from "@/i18n/get-locale";
+import { localizeSiteContent } from "@/i18n/localized";
 
 type ChromeContent = {
   announcementItems: AnnouncementItem[];
@@ -30,6 +32,7 @@ type ChromeContent = {
  * menghilangkan announcement bar / tombol WhatsApp — dan sebaliknya.
  */
 async function getChromeContent(): Promise<ChromeContent> {
+  const locale = await getLocale();
   const [siteContent, categories] = await Promise.allSettled([
     getSiteContent(),
     getCategories(),
@@ -38,7 +41,10 @@ async function getChromeContent(): Promise<ChromeContent> {
   let announcementItems: AnnouncementItem[] = [];
   let whatsappUrl: string | null = null;
   if (siteContent.status === "fulfilled") {
-    const { announcement_bar, contact } = siteContent.value;
+    const { announcement_bar, contact } = localizeSiteContent(
+      siteContent.value,
+      locale,
+    );
     announcementItems = announcement_bar.items;
     whatsappUrl = buildWhatsAppUrl(
       contact.whatsapp_number,

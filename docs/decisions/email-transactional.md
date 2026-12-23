@@ -79,17 +79,18 @@ Admin bisa mengubah `orders.status` manual di Filament (EditOrder). Observer
 manual. Karena itu email dipicu eksplisit dari dua titik yang hanya dilalui
 alur pembayaran sungguhan: `OrderController::store` dan webhook Midtrans.
 
-## 6. Bahasa dan rencana bilingual
+## 6. Bahasa
 
 - Semua teks email (subject, judul, paragraf, label) ada di
-  `apps/api/lang/id/emails.php`, dipanggil lewat `__('emails.…')`. Template
+  `apps/api/lang/{id,en}/emails.php` (key harus sama), dipanggil lewat `__('emails.…')`. Template
   di `resources/views/emails` tidak berisi teks hardcode.
-- `APP_LOCALE` aplikasi bukan `id`, jadi `OrderMailService` memasang locale
-  `id` per email (`Mail::to(...)->locale('id')`).
-- Rencana bilingual: tambah `lang/en/emails.php` dengan key yang sama, lalu
-  kolom `locale` per order (diisi dari bahasa storefront saat checkout) yang
-  dipakai menggantikan konstanta `OrderMailService::LOCALE`. Belum
-  dikerjakan.
+- `OrderMailService` memasang locale eksplisit per email, tidak bergantung
+  pada `APP_LOCALE` maupun locale request:
+  - email pembeli memakai `orders.locale` (bahasa storefront saat checkout;
+    null dianggap `id`), termasuk yang dipicu webhook;
+  - email admin selalu `id`.
+- Untuk order `en`, tautan "Pay Now" ditambah `language=en` (opsi resmi Snap
+  Redirect) saat email dirender; `payments.redirect_url` tidak diubah.
 
 ## 7. Tampilan
 

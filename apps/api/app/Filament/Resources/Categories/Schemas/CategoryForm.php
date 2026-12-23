@@ -37,6 +37,10 @@ class CategoryForm
                 Textarea::make('description')
                     ->label('Deskripsi')
                     ->columnSpanFull(),
+                Textarea::make('description_en')
+                    ->label('Deskripsi (Inggris, opsional)')
+                    ->helperText('Kosongkan untuk memakai deskripsi Indonesia.')
+                    ->columnSpanFull(),
                 Select::make('parent_id')
                     ->label('Kategori induk')
                     ->relationship(

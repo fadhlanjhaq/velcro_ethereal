@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'order_number', 'idempotency_key', 'user_id', 'guest_email', 'guest_name',
+    'order_number', 'idempotency_key', 'user_id', 'guest_email', 'guest_name', 'locale',
     'shipping_address', 'subtotal', 'shipping_cost', 'service_fee', 'insurance_fee', 'total', 'status',
 ])]
 class Order extends Model

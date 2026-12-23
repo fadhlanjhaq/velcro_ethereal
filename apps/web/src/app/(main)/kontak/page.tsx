@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import type { IconType } from "react-icons";
 import { SiInstagram, SiShopee, SiTiktok, SiWhatsapp } from "react-icons/si";
 import { buildWhatsAppUrl, getSiteContent } from "@/lib/api";
-import { getT } from "@/i18n/get-locale";
+import { getLocale, getT } from "@/i18n/get-locale";
+import { localizeSiteContent } from "@/i18n/localized";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -48,7 +49,12 @@ const labelClass =
   "font-jost text-xs font-medium uppercase tracking-[0.3em] text-gold";
 
 export default async function KontakPage() {
-  const [{ contact }, t] = await Promise.all([getSiteContent(), getT()]);
+  const [siteContent, locale, t] = await Promise.all([
+    getSiteContent(),
+    getLocale(),
+    getT(),
+  ]);
+  const { contact } = localizeSiteContent(siteContent, locale);
 
   const whatsappUrl = buildWhatsAppUrl(
     contact.whatsapp_number,

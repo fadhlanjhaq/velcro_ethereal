@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Support\BuyerLocale;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -33,8 +34,39 @@ class PaymentInstructionMail extends OrderMailable
             with: $this->orderViewData() + [
                 // null (mis. Midtrans tidak mengembalikan redirect_url) → tombol
                 // disembunyikan, diganti kalimat alternatif.
-                'paymentUrl' => $this->order->payment?->redirect_url,
+                'paymentUrl' => $this->paymentUrl(),
             ],
         );
+    }
+
+    /**
+     * redirect_url Snap, ditambah `language=en` untuk order berbahasa Inggris
+     * (opsi resmi Snap Redirect; default halaman Snap = Indonesia).
+     *
+     * URL dari Midtrans tidak dibongkar-pasang: parameter hanya disisipkan
+     * sebelum fragment (#), memakai & kalau sudah ada query. Kalau `language`
+     * sudah ada, URL dibiarkan. Nilai di database tidak diubah.
+     */
+    private function paymentUrl(): ?string
+    {
+        $url = $this->order->payment?->redirect_url;
+
+        if ($url === null || $url === '' || BuyerLocale::normalize($this->order->locale) !== 'en') {
+            return $url;
+        }
+
+        [$base, $fragment] = array_pad(explode('#', $url, 2), 2, null);
+
+        if (preg_match('/[?&]language=/', $base) === 1) {
+            return $url;
+        }
+
+        $separator = match (true) {
+            ! str_contains($base, '?') => '?',
+            str_ends_with($base, '?'), str_ends_with($base, '&') => '',
+            default => '&',
+        };
+
+        return $base.$separator.'language=en'.($fragment !== null ? "#{$fragment}" : '');
     }
 }

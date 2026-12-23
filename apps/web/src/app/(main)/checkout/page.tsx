@@ -66,7 +66,7 @@ import {
 } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
 import { useLenis } from "@/components/SmoothScrollProvider";
-import { useT } from "@/i18n/LocaleProvider";
+import { useLocale, useT } from "@/i18n/LocaleProvider";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 const ICON = {
@@ -226,6 +226,14 @@ export default function CheckoutPage() {
   // masuk dependency effect mana pun, supaya ganti bahasa tidak memicu ulang
   // cek ongkir atau submit.
   const t = useT();
+  const locale = useLocale();
+  // Bahasa untuk header X-Locale, dibaca lewat ref di dalam effect: kalau jadi
+  // dependency, ganti bahasa akan memicu ulang request. Effect ini HARUS
+  // dideklarasikan sebelum effect yang memakainya.
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const router = useRouter();
   const { items, subtotal, count, syncPrices } = useCart();
   const [form, setForm] = useState({
@@ -393,6 +401,7 @@ export default function CheckoutPage() {
         destination_area_id: selectedAreaId,
         items: JSON.parse(rateItemsKey),
       },
+      localeRef.current,
       controller.signal,
     )
       .then(({ rates, serviceFee, items: quoteItems, subtotal }) => {
@@ -566,6 +575,7 @@ export default function CheckoutPage() {
       const courierNote = form.courierNote.trim();
       const { order_number, snap_token, gross_amount } = await postOrder({
         idempotency_key: idempotencyKey,
+        locale,
         guest_name: form.name.trim(),
         guest_email: form.email.trim(),
         phone: form.phone.trim(),
@@ -1469,6 +1479,12 @@ function AreaCombobox({
   error?: string;
 }) {
   const t = useT();
+  const locale = useLocale();
+  // Lewat ref, bukan dependency effect — alasan sama dengan CheckoutPage.
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   const [query, setQuery] = useState(selected?.label ?? "");
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -1484,7 +1500,7 @@ function AreaCombobox({
 
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      searchShippingAreas(term, controller.signal)
+      searchShippingAreas(term, localeRef.current, controller.signal)
         .then((areas) => setResult({ query: term, areas, error: null }))
         .catch((err) => {
           if (isAbortError(err)) return;

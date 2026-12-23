@@ -7,8 +7,7 @@
 |
 | Semua teks email order ada di sini, dipanggil lewat __('emails.…').
 | Template di resources/views/emails tidak boleh berisi teks hardcode.
-| Untuk versi bahasa lain: salin file ini ke lang/{locale}/emails.php
-| dengan key yang sama (lihat docs/decisions/email-transactional.md).
+| Versi Inggris: lang/en/emails.php, dengan key yang sama (lihat docs/decisions/email-transactional.md).
 |
 */
 
@@ -30,8 +29,11 @@ return [
         'insurance_fee' => 'Asuransi Pengiriman',
         'total' => 'Total',
         'shipping_address' => 'Alamat Pengiriman',
+        'courier_note' => 'Catatan kurir: :note',
         'courier' => 'Kurir',
         'etd' => 'Estimasi: :etd',
+        // Pilihan jamak trans_choice (dipakai Bahasa Inggris: 1 day / 2 days).
+        'etd_days' => ':days hari',
         'not_available' => '-',
     ],
 

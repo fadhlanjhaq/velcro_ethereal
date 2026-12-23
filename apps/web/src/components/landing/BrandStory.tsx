@@ -86,7 +86,10 @@ export default function BrandStory({
         return () => split.revert();
       });
     },
-    { scope: root },
+    // Ganti bahasa mengganti heading. SplitText menyimpan teks lama (termasuk
+    // aria-label), jadi elemen h2 diganti baru lewat `key` di bawah dan
+    // animasinya dipasang ulang ke elemen itu.
+    { scope: root, dependencies: [content.heading], revertOnUpdate: true },
   );
 
   return (
@@ -101,6 +104,7 @@ export default function BrandStory({
           {content.eyebrow}
         </p>
         <h2
+          key={content.heading}
           id="brandstory-heading"
           ref={heading}
           className="max-w-3xl font-serif text-4xl font-light italic leading-tight text-cream sm:text-6xl"

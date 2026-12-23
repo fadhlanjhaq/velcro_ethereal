@@ -17,10 +17,12 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -88,6 +90,22 @@ class ManageSiteContent extends Page
     ];
 
     /**
+     * Field skalar yang punya versi Inggris opsional (kolom `value_en`; di form
+     * bernama "{key}_en"). Nama brand, alamat, email, telepon, dan URL sengaja
+     * tidak ada di sini. Untuk repeater, versi Inggris adalah field biasa di
+     * dalam `data` (title_en, body_en, label_en).
+     *
+     * @var array<string, array<int, string>>
+     */
+    private const TRANSLATABLE = [
+        'hero' => ['eyebrow', 'tagline', 'scroll_cue'],
+        'brand_story' => ['eyebrow', 'heading'],
+        'craftsmanship' => ['eyebrow', 'heading', 'body'],
+        'closing_cta' => ['eyebrow', 'heading', 'secondary_line', 'cta_label'],
+        'contact' => ['whatsapp_message'],
+    ];
+
+    /**
      * Grup repeater: state path di form => [section, group_key].
      *
      * @var array<string, array{0: string, 1: string}>
@@ -132,10 +150,15 @@ class ManageSiteContent extends Page
 
         foreach (self::CONTENT_TYPES as $section => $keys) {
             $stored = SiteContent::where('section', $section)
-                ->pluck('value', 'key');
+                ->get()
+                ->keyBy('key');
 
             foreach (array_keys($keys) as $key) {
-                $data[$section][$key] = $stored[$key] ?? null;
+                $data[$section][$key] = $stored->get($key)?->value;
+            }
+
+            foreach (self::TRANSLATABLE[$section] ?? [] as $key) {
+                $data[$section]["{$key}_en"] = $stored->get($key)?->value_en;
             }
         }
 
@@ -170,6 +193,39 @@ class ManageSiteContent extends Page
             ->statePath('data');
     }
 
+    /**
+     * Kelompok field Inggris di bawah tiap tab — tertutup secara default supaya
+     * tidak mengganggu pengisian utama.
+     *
+     * @param  array<int, Component>  $fields
+     */
+    private function englishSection(array $fields): Section
+    {
+        return Section::make('Versi Inggris (opsional)')
+            ->description('Tampil saat pengunjung memilih bahasa Inggris. Kosongkan untuk memakai teks Indonesia.')
+            ->collapsed()
+            ->columnSpanFull()
+            ->schema($fields);
+    }
+
+    /**
+     * Seeder menyimpan aset statis frontend ("/videos/…", "/images/…") yang
+     * tidak ada di disk 'public'. Dengan pengecekan file bawaan, FileUpload
+     * membuang path seperti itu saat form dibuka, sehingga menekan Simpan akan
+     * menghapusnya. Untuk path statis / URL absolut pengecekan dimatikan supaya
+     * nilainya bertahan; file hasil upload tetap dicek seperti biasa.
+     */
+    private static function fetchInfoUnlessStatic(FileUpload $component): bool
+    {
+        foreach (Arr::wrap($component->getRawState()) as $file) {
+            if (is_string($file) && preg_match('#^(/|https?://)#', $file) === 1) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function heroTab(): Tab
     {
         return Tab::make('Hero')
@@ -197,6 +253,7 @@ class ManageSiteContent extends Page
                 FileUpload::make('hero.video_url')
                     ->label('Video background')
                     ->disk('public')
+                    ->fetchFileInformation(self::fetchInfoUnlessStatic(...))
                     ->directory('site-content/hero')
                     ->acceptedFileTypes(['video/mp4'])
                     ->maxSize(8192)
@@ -206,10 +263,16 @@ class ManageSiteContent extends Page
                     ->label('Poster (fallback sebelum video jalan)')
                     ->image()
                     ->disk('public')
+                    ->fetchFileInformation(self::fetchInfoUnlessStatic(...))
                     ->directory('site-content/hero')
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->maxSize(5120)
                     ->columnSpanFull(),
+                $this->englishSection([
+                        TextInput::make('hero.eyebrow_en')->label('Eyebrow (Inggris, opsional)')->maxLength(255),
+                        TextInput::make('hero.tagline_en')->label('Tagline (Inggris, opsional)')->maxLength(255),
+                        TextInput::make('hero.scroll_cue_en')->label('Teks scroll cue (Inggris, opsional)')->maxLength(255),
+                ]),
             ]);
     }
 
@@ -259,6 +322,12 @@ class ManageSiteContent extends Page
                             ->label('Isi')
                             ->required()
                             ->rows(3),
+                        TextInput::make('title_en')
+                            ->label('Judul (Inggris, opsional)')
+                            ->maxLength(255),
+                        Textarea::make('body_en')
+                            ->label('Isi (Inggris, opsional)')
+                            ->rows(3),
                     ])
                     ->minItems(1)
                     ->reorderable()
@@ -266,6 +335,10 @@ class ManageSiteContent extends Page
                     ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
                     ->addActionLabel('Tambah pilar')
                     ->columnSpanFull(),
+                $this->englishSection([
+                        TextInput::make('brand_story.eyebrow_en')->label('Eyebrow (Inggris, opsional)')->maxLength(255),
+                        TextInput::make('brand_story.heading_en')->label('Heading (Inggris, opsional)')->maxLength(255),
+                ]),
             ]);
     }
 
@@ -293,6 +366,7 @@ class ManageSiteContent extends Page
                             ->label('Gambar')
                             ->image()
                             ->disk('public')
+                            ->fetchFileInformation(self::fetchInfoUnlessStatic(...))
                             ->directory('site-content/craftsmanship')
                             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                             ->maxSize(5120)
@@ -320,6 +394,11 @@ class ManageSiteContent extends Page
                     ->itemLabel(fn (array $state): ?string => $state['role'] ?? null)
                     ->addActionLabel('Tambah gambar')
                     ->columnSpanFull(),
+                $this->englishSection([
+                        TextInput::make('craftsmanship.eyebrow_en')->label('Eyebrow (Inggris, opsional)')->maxLength(255),
+                        TextInput::make('craftsmanship.heading_en')->label('Heading (Inggris, opsional)')->maxLength(255),
+                        Textarea::make('craftsmanship.body_en')->label('Paragraf (Inggris, opsional)')->rows(5),
+                ]),
             ]);
     }
 
@@ -353,6 +432,12 @@ class ManageSiteContent extends Page
                     ->validationMessages([
                         'regex' => 'Harus berupa path internal (mis. /shop) atau URL lengkap (https://...).',
                     ]),
+                $this->englishSection([
+                        TextInput::make('closing_cta.eyebrow_en')->label('Eyebrow (Inggris, opsional)')->maxLength(255),
+                        TextInput::make('closing_cta.heading_en')->label('Heading (Inggris, opsional)')->maxLength(255),
+                        Textarea::make('closing_cta.secondary_line_en')->label('Baris pendukung (Inggris, opsional)')->rows(2),
+                        TextInput::make('closing_cta.cta_label_en')->label('Label tombol (Inggris, opsional)')->maxLength(255),
+                ]),
             ]);
     }
 
@@ -402,6 +487,9 @@ class ManageSiteContent extends Page
                             ->label('Label')
                             ->required()
                             ->maxLength(255),
+                        TextInput::make('label_en')
+                            ->label('Label (Inggris, opsional)')
+                            ->maxLength(255),
                         TextInput::make('url')
                             ->label('URL')
                             ->url()
@@ -414,6 +502,9 @@ class ManageSiteContent extends Page
                     ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
                     ->addActionLabel('Tambah social link')
                     ->columnSpanFull(),
+                $this->englishSection([
+                        Textarea::make('contact.whatsapp_message_en')->label('Pesan awal WhatsApp (Inggris, opsional)')->rows(2),
+                ]),
             ]);
     }
 
@@ -424,14 +515,31 @@ class ManageSiteContent extends Page
         DB::transaction(function () use ($data): void {
             foreach (self::CONTENT_TYPES as $section => $keys) {
                 foreach ($keys as $key => $type) {
-                    SiteContent::updateOrCreate(
-                        ['section' => $section, 'key' => $key],
-                        ['value' => data_get($data, "{$section}.{$key}"), 'type' => $type],
-                    );
+                    // Field yang tidak ikut terkirim form ≠ field yang
+                    // dikosongkan admin: jangan menimpa data yang sudah ada.
+                    if (! Arr::has($data, "{$section}.{$key}")) {
+                        continue;
+                    }
+
+                    $values = ['value' => data_get($data, "{$section}.{$key}"), 'type' => $type];
+
+                    if (
+                        in_array($key, self::TRANSLATABLE[$section] ?? [], true)
+                        && Arr::has($data, "{$section}.{$key}_en")
+                    ) {
+                        $values['value_en'] = data_get($data, "{$section}.{$key}_en");
+                    }
+
+                    SiteContent::updateOrCreate(['section' => $section, 'key' => $key], $values);
                 }
             }
 
             foreach (self::ITEM_GROUPS as $statePath => [$section, $groupKey]) {
+                // Sama seperti di atas: grup yang tidak terkirim tidak dihapus.
+                if (! Arr::has($data, $statePath)) {
+                    continue;
+                }
+
                 SiteContentItem::where('section', $section)
                     ->where('group_key', $groupKey)
                     ->delete();

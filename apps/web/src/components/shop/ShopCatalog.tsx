@@ -7,6 +7,8 @@ import {
 } from "@/lib/api";
 import CategoryFilter from "@/components/shop/CategoryFilter";
 import PhotoFallback from "@/components/shop/PhotoFallback";
+import { getLocale } from "@/i18n/get-locale";
+import { pickText } from "@/i18n/localized";
 
 /**
  * Katalog produk bersama untuk /shop dan /shop/category/[slug] — Server
@@ -17,7 +19,7 @@ import PhotoFallback from "@/components/shop/PhotoFallback";
  * `categories` kosong (API kategori gagal) → filter tidak dirender, grid tetap.
  * `description` null → paragraf header tidak dirender.
  */
-export default function ShopCatalog({
+export default async function ShopCatalog({
   products,
   categories,
   activeSlug,
@@ -32,6 +34,8 @@ export default function ShopCatalog({
   title: string;
   description: string | null;
 }) {
+  const locale = await getLocale();
+
   return (
     <main className="flex-1 bg-ink px-6 py-28 text-cream sm:py-36">
       <div className="mx-auto max-w-6xl">
@@ -77,7 +81,7 @@ export default function ShopCatalog({
                 {product.name}
               </h2>
               <p className="mt-1 text-sm italic leading-relaxed text-cream/60">
-                {product.story}
+                {pickText(locale, product.story, product.story_en)}
               </p>
               <p className="mt-3 text-sm font-medium tracking-wide text-gold">
                 {formatRupiah(product.base_price)}

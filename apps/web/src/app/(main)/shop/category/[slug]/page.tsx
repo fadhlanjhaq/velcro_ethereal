@@ -2,24 +2,29 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCategories, getProducts } from "@/lib/api";
 import ShopCatalog from "@/components/shop/ShopCatalog";
-import { getT } from "@/i18n/get-locale";
+import { getLocale, getT } from "@/i18n/get-locale";
+import { pickText } from "@/i18n/localized";
 
 export async function generateMetadata(
   props: PageProps<"/shop/category/[slug]">,
 ): Promise<Metadata> {
   const { slug } = await props.params;
-  const [categories, t] = await Promise.all([getCategories(), getT()]);
+  const [categories, locale, t] = await Promise.all([
+    getCategories(),
+    getLocale(),
+    getT(),
+  ]);
   const category = categories.find((c) => c.slug === slug);
 
   if (!category) {
     return { title: t.meta.categoryNotFoundTitle };
   }
 
-  // category.description dari admin (CMS) — belum per bahasa (paket B).
   return {
     title: `${category.name} — Velcro Ethereal`,
     description:
-      category.description ?? t.meta.categoryDescription(category.name),
+      pickText(locale, category.description, category.description_en) ??
+      t.meta.categoryDescription(category.name),
   };
 }
 
@@ -43,8 +48,9 @@ export default async function ShopCategoryPage(
     notFound();
   }
 
-  const [products, t] = await Promise.all([
+  const [products, locale, t] = await Promise.all([
     getProducts({ category: slug }),
+    getLocale(),
     getT(),
   ]);
 
@@ -59,7 +65,11 @@ export default async function ShopCategoryPage(
       activeSlug={slug}
       eyebrow={t.shop.eyebrow}
       title={category.name}
-      description={category.description}
+      description={pickText(
+        locale,
+        category.description,
+        category.description_en,
+      )}
     />
   );
 }

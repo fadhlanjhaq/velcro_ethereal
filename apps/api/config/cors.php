@@ -29,7 +29,7 @@ return [
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['Accept', 'Content-Type', 'X-Requested-With'],
+    'allowed_headers' => ['Accept', 'Content-Type', 'X-Requested-With', 'X-Locale'],
 
     'exposed_headers' => [],
 

@@ -65,6 +65,18 @@ class ProductForm
                     ->label('Cerita produk')
                     ->rows(4)
                     ->columnSpanFull(),
+                Section::make('Versi Inggris (opsional)')
+                    ->description('Tampil saat pengunjung memilih bahasa Inggris. Kosongkan untuk memakai teks Indonesia.')
+                    ->collapsed()
+                    ->columnSpanFull()
+                    ->schema([
+                        Textarea::make('description_en')
+                            ->label('Deskripsi (Inggris, opsional)')
+                            ->rows(4),
+                        Textarea::make('story_en')
+                            ->label('Cerita produk (Inggris, opsional)')
+                            ->rows(4),
+                    ]),
                 Toggle::make('is_active')
                     ->label('Publikasikan ke situs')
                     ->helperText('Kalau aktif, produk langsung tampil di katalog publik (GET /api/products). Matikan untuk menyembunyikannya dari situs.')

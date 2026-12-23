@@ -22,6 +22,8 @@ class StorefrontCategoryResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'description' => $this->description,
+            // Opsional (null = belum diisi); web yang memilih sesuai bahasa.
+            'description_en' => $this->description_en,
         ];
     }
 }

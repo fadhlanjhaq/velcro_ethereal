@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'description', 'parent_id', 'is_active', 'sort_order'])]
+#[Fillable(['name', 'slug', 'description', 'description_en', 'parent_id', 'is_active', 'sort_order'])]
 class Category extends Model
 {
     use HasFactory;

@@ -18,7 +18,7 @@ use RuntimeException;
  * yang sama dengan InsufficientStockException. Kalau dilempar dari dalam
  * DB::transaction(), order yang mungkin sudah dibuat ikut ter-rollback.
  *
- * Body selalu punya `message` (siap tampil) dan `code` (untuk logika
+ * Body selalu punya `message` (siap tampil, bahasa request) dan `code` (untuk logika
  * frontend), plus angka baru kalau relevan.
  */
 class CheckoutQuoteChangedException extends RuntimeException
@@ -37,7 +37,7 @@ class CheckoutQuoteChangedException extends RuntimeException
     public static function shippingUnavailable(): self
     {
         return new self(
-            'Layanan pengiriman ini sudah tidak tersedia. Silakan pilih layanan lain.',
+            __('api.quote.shipping_unavailable'),
             'shipping_unavailable',
         );
     }
@@ -45,7 +45,7 @@ class CheckoutQuoteChangedException extends RuntimeException
     public static function shippingCostChanged(int $shippingCost): self
     {
         return new self(
-            'Ongkir berubah menjadi '.self::rupiah($shippingCost).'. Silakan periksa kembali pilihan pengiriman.',
+            __('api.quote.shipping_cost_changed', ['amount' => self::rupiah($shippingCost)]),
             'shipping_cost_changed',
             ['shipping_cost' => $shippingCost],
         );
@@ -54,7 +54,7 @@ class CheckoutQuoteChangedException extends RuntimeException
     public static function insuranceUnavailable(): self
     {
         return new self(
-            'Asuransi tidak tersedia untuk layanan pengiriman ini. Silakan pilih layanan lain atau lanjutkan tanpa asuransi.',
+            __('api.quote.insurance_unavailable'),
             'insurance_unavailable',
         );
     }
@@ -62,7 +62,7 @@ class CheckoutQuoteChangedException extends RuntimeException
     public static function insuranceChanged(int $insuranceFee): self
     {
         return new self(
-            'Biaya asuransi berubah menjadi '.self::rupiah($insuranceFee).'. Silakan periksa kembali pesanan Anda.',
+            __('api.quote.insurance_changed', ['amount' => self::rupiah($insuranceFee)]),
             'insurance_changed',
             ['insurance_fee' => $insuranceFee],
         );
@@ -71,7 +71,7 @@ class CheckoutQuoteChangedException extends RuntimeException
     public static function totalChanged(int $total): self
     {
         return new self(
-            'Total pembayaran berubah menjadi '.self::rupiah($total).'. Silakan periksa kembali pesanan Anda.',
+            __('api.quote.total_changed', ['amount' => self::rupiah($total)]),
             'total_changed',
             ['total' => $total],
         );

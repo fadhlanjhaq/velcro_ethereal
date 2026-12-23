@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Konten berulang per section (repeater): pilar Filosofi, item announcement
  * bar, gambar parallax Craftsmanship. Bentuk `data` berbeda per group_key —
- * lihat SiteContentSeeder untuk kontrak tiap grup.
+ * lihat SiteContentSeeder untuk kontrak tiap grup. Versi Inggris opsional ada
+ * di dalam `data` juga: title_en + body_en (pilar), label_en (social link).
  */
 #[Fillable(['section', 'group_key', 'sort_order', 'data'])]
 class SiteContentItem extends Model

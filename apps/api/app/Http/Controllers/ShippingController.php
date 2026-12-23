@@ -40,7 +40,7 @@ class ShippingController extends Controller
             report($e);
 
             return response()->json(
-                ['message' => 'Gagal mencari area, coba lagi.'],
+                ['message' => __('api.shipping.areas_failed')],
                 502,
             );
         }
@@ -73,7 +73,7 @@ class ShippingController extends Controller
             report($e);
 
             return response()->json(
-                ['message' => 'Gagal mengambil ongkir, coba lagi.'],
+                ['message' => __('api.shipping.rates_failed')],
                 502,
             );
         }

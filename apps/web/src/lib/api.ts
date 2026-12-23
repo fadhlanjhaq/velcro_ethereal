@@ -7,6 +7,7 @@
  * Resources\* di apps/api) sudah dibuat PERSIS sama dengan interface ini.
  */
 import { cache } from "react";
+import type { Locale } from "@/i18n/config";
 import type {
   MockCategory,
   MockProduct,
@@ -28,6 +29,10 @@ export type Product = MockProduct;
  * Field bernilai `null` kalau admin belum mengisinya: resource di backend selalu
  * mengirim seluruh key (repeater jadi array kosong), jadi bentuk payload tetap
  * sama dan konsumen tidak perlu menjaga keberadaan key.
+ *
+ * `*_en` = versi Inggris opsional. Jangan dibaca langsung di komponen — lewat
+ * localizeSiteContent() / pickText() di i18n/localized.ts, yang jatuh ke versi
+ * Indonesia kalau kosong.
  */
 export interface AnnouncementItem {
   text: string | null;
@@ -43,6 +48,9 @@ export interface HeroContent {
   headline_italic: string | null;
   tagline: string | null;
   scroll_cue: string | null;
+  eyebrow_en?: string | null;
+  tagline_en?: string | null;
+  scroll_cue_en?: string | null;
   video_url: string | null;
   poster_image: string | null;
 }
@@ -50,11 +58,15 @@ export interface HeroContent {
 export interface BrandStoryPillar {
   title: string | null;
   body: string | null;
+  title_en?: string | null;
+  body_en?: string | null;
 }
 
 export interface BrandStoryContent {
   eyebrow: string | null;
   heading: string | null;
+  eyebrow_en?: string | null;
+  heading_en?: string | null;
   /** Nomor urut ("01", "02", ...) di-derive dari urutan array ini saat render. */
   pillars: BrandStoryPillar[];
 }
@@ -70,6 +82,9 @@ export interface CraftsmanshipContent {
   eyebrow: string | null;
   heading: string | null;
   body: string | null;
+  eyebrow_en?: string | null;
+  heading_en?: string | null;
+  body_en?: string | null;
   images: CraftsmanshipImage[];
 }
 
@@ -79,6 +94,10 @@ export interface ClosingCtaContent {
   secondary_line: string | null;
   cta_label: string | null;
   cta_href: string | null;
+  eyebrow_en?: string | null;
+  heading_en?: string | null;
+  secondary_line_en?: string | null;
+  cta_label_en?: string | null;
 }
 
 /** Platform yang ikonnya dipetakan di frontend (lihat /kontak). */
@@ -89,6 +108,7 @@ export interface SocialLink {
    *  sehingga platform tak dikenal harus tetap bisa dirender tanpa ikon. */
   platform: string | null;
   label: string | null;
+  label_en?: string | null;
   url: string | null;
 }
 
@@ -100,6 +120,7 @@ export interface ContactContent {
    *  konsumen supaya pesan awalnya bisa beda per konteks. */
   whatsapp_number: string | null;
   whatsapp_message: string | null;
+  whatsapp_message_en?: string | null;
   maps_url: string | null;
   social_links: SocialLink[];
 }
@@ -165,6 +186,7 @@ export interface StorefrontCategory {
   name: string;
   slug: string;
   description: string | null;
+  description_en?: string | null;
 }
 
 /**
@@ -294,10 +316,20 @@ export async function getHomeProducts(): Promise<HomeProduct[]> {
   return json.data;
 }
 
+/**
+ * Bahasa pesan dari backend (App\Http\Middleware\SetApiLocale). Dioper
+ * pemanggil — modul ini tidak membaca cookie.
+ */
+function localeHeader(locale: Locale): Record<string, string> {
+  return { "X-Locale": locale };
+}
+
 /** Payload yang dikirim ke POST /api/orders (lihat App\Http\Requests\StoreOrderRequest). */
 export interface CreateOrderPayload {
   /** UUID per percobaan checkout — backend men-dedup klik ganda / retry. */
   idempotency_key: string;
+  /** Bahasa storefront saat checkout — dipakai email & rincian Midtrans. */
+  locale: Locale;
   guest_name: string;
   guest_email: string;
   phone: string;
@@ -380,13 +412,19 @@ export class OrderError extends Error {
  *   CheckoutQuoteErrorCode)
  * - 409 → order dengan key ini masih diproses (`body.message` apa adanya)
  * - 502 → gagal menghubungi payment gateway / Biteship (`body.message` generik)
- * Body tanpa `message` → `serverMessage` null; pemanggil menampilkan teks
- * pengganti dari dictionary (dengan `status`).
+ * Pesannya mengikuti bahasa `payload.locale` (header X-Locale).
+ * Status lain (mis. 500 "Server Error", 404 model) atau body tanpa `message` →
+ * `serverMessage` null; pemanggil menampilkan teks pengganti dari dictionary
+ * (dengan `status`).
  */
 export async function postOrder(payload: CreateOrderPayload): Promise<CreatedOrder> {
   const res = await fetch(apiUrl("/api/orders"), {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...localeHeader(payload.locale),
+    },
     body: JSON.stringify(payload),
     cache: "no-store",
   });
@@ -397,9 +435,12 @@ export async function postOrder(payload: CreateOrderPayload): Promise<CreatedOrd
       .json()
       .then((b: { message?: string; code?: string }) => b)
       .catch(() => undefined);
-    // Sama seperti sebelumnya: pesan backend dipakai apa adanya kalau ada
-    // (status apa pun); kalau tidak, pemanggil memilih teks pengganti.
-    throw new OrderError(res.status, body?.message || null, body?.code);
+    // Hanya status yang pesannya memang ditulis untuk pembeli. Selain itu
+    // (500 "Server Error", dst.) pemanggil memilih teks pengganti.
+    const serverMessage = [409, 422, 502].includes(res.status)
+      ? body?.message || null
+      : null;
+    throw new OrderError(res.status, serverMessage, body?.code);
   }
 
   const json = (await res.json()) as Envelope<CreatedOrder>;
@@ -501,11 +542,12 @@ async function shippingError(
  */
 export async function searchShippingAreas(
   q: string,
+  locale: Locale,
   signal?: AbortSignal,
 ): Promise<ShippingArea[]> {
   const res = await fetch(
     apiUrl(`/api/shipping/areas?q=${encodeURIComponent(q)}`),
-    { cache: "no-store", signal },
+    { headers: localeHeader(locale), cache: "no-store", signal },
   );
 
   if (!res.ok) {
@@ -554,11 +596,16 @@ export interface ShippingQuote {
  */
 export async function getShippingRates(
   payload: ShippingRatesPayload,
+  locale: Locale,
   signal?: AbortSignal,
 ): Promise<ShippingQuote> {
   const res = await fetch(apiUrl("/api/shipping/rates"), {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...localeHeader(locale),
+    },
     body: JSON.stringify(payload),
     cache: "no-store",
     signal,

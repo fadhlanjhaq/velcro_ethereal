@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetApiLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -38,6 +39,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // adanya, dan throttle jadi bisa diakali. Lihat
         // docs/decisions/shipping-biteship.md §2.2.
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR);
+
+        // Bahasa pesan API dari header X-Locale. Hanya grup `api`, supaya bahasa
+        // panel admin (grup `web`) tidak ikut berubah.
+        $middleware->api(prepend: [SetApiLocale::class]);
     })
     // Nilai "percayai semua" di TRUSTED_PROXIES (*, REMOTE_ADDR, 0.0.0.0/0, ...)
     // sudah dibuang di config/trustedproxy.php; di sini hanya diberi tahu lewat

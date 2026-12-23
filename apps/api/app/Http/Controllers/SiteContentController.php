@@ -22,9 +22,14 @@ class SiteContentController extends Controller
      */
     public function index(): SiteContentResource
     {
-        $contents = SiteContent::all()
-            ->groupBy('section')
+        $sections = SiteContent::all()->groupBy('section');
+
+        $contents = $sections
             ->map(fn (Collection $rows): array => $rows->pluck('value', 'key')->all())
+            ->all();
+
+        $contentsEn = $sections
+            ->map(fn (Collection $rows): array => $rows->pluck('value_en', 'key')->all())
             ->all();
 
         $items = SiteContentItem::query()
@@ -38,6 +43,7 @@ class SiteContentController extends Controller
 
         return new SiteContentResource([
             'contents' => $contents,
+            'contents_en' => $contentsEn,
             'items' => $items,
         ]);
     }

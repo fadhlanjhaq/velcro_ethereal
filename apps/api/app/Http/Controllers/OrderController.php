@@ -21,6 +21,7 @@ use App\Services\MidtransService;
 use App\Services\OrderMailService;
 use App\Services\Shipping\ShippingQuoteService;
 use App\Services\Shipping\ShippingRate;
+use App\Support\BuyerLocale;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -92,7 +93,7 @@ class OrderController extends Controller
             report($e);
 
             return response()->json(
-                ['message' => 'Gagal mengambil ongkir, coba lagi.'],
+                ['message' => __('api.shipping.rates_failed')],
                 502,
             );
         }
@@ -141,7 +142,7 @@ class OrderController extends Controller
             report($e);
 
             return response()->json(
-                ['message' => 'Gagal menghubungi payment gateway, coba lagi.'],
+                ['message' => __('api.order.payment_gateway_failed')],
                 502,
             );
         }
@@ -198,7 +199,7 @@ class OrderController extends Controller
         }
 
         return response()->json(
-            ['message' => 'Order ini sedang diproses, coba beberapa saat lagi.'],
+            ['message' => __('api.order.processing')],
             409,
         );
     }
@@ -247,16 +248,19 @@ class OrderController extends Controller
             // Produk sudah dinonaktifkan admin (tidak tampil di storefront):
             // diperlakukan sama seperti stok kurang → 422, bukan checkout diam-diam.
             if ($variant->product->is_active === false) {
-                throw new InsufficientStockException(
-                    "Produk {$variant->product->name} ukuran {$variant->size} sudah tidak tersedia."
-                );
+                throw new InsufficientStockException(__('api.order.product_unavailable', [
+                    'product' => $variant->product->name,
+                    'size' => $variant->size,
+                ]));
             }
 
             if ($variant->stock < $quantity) {
-                throw new InsufficientStockException(
-                    "Stok tidak mencukupi untuk {$variant->product->name} ukuran {$variant->size} "
-                    ."(tersedia {$variant->stock}, diminta {$quantity})."
-                );
+                throw new InsufficientStockException(__('api.order.insufficient_stock', [
+                    'product' => $variant->product->name,
+                    'size' => $variant->size,
+                    'available' => $variant->stock,
+                    'requested' => $quantity,
+                ]));
             }
 
             // Harga satuan: override varian kalau ada, kalau tidak harga dasar
@@ -292,7 +296,7 @@ class OrderController extends Controller
         // Guard: Midtrans menolak gross_amount <= 0 (mis. base_price 0 / salah
         // input admin). Tahan di sini dengan pesan yang jelas.
         if ($total <= 0) {
-            throw new InvalidOrderTotalException('Total order harus lebih dari 0.');
+            throw new InvalidOrderTotalException(__('api.order.total_not_positive'));
         }
 
         // Guard: total yang akan ditagih harus PERSIS sama dengan "Total
@@ -316,11 +320,20 @@ class OrderController extends Controller
         // sum(item_details) == gross_amount tetap terjaga (dicek di bawah) dan
         // rinciannya terlihat di dashboard Midtrans. Biaya layanan 0 = tidak
         // ada baris sama sekali.
+        //
+        // Nama baris mengikuti bahasa ORDER (bukan locale request) dan dipotong
+        // 50 karakter — batas `name` di Midtrans. Hanya nama; angka tidak berubah.
+        $buyerLocale = BuyerLocale::normalize($data['locale'] ?? null);
+
         $itemDetails[] = [
             'id' => 'SHIPPING',
             'price' => $shippingCost,
             'quantity' => 1,
-            'name' => mb_substr("Ongkir {$rate->courierName} {$rate->serviceName}", 0, 50),
+            'name' => mb_substr(__(
+                'api.midtrans.shipping',
+                ['service' => "{$rate->courierName} {$rate->serviceName}"],
+                $buyerLocale,
+            ), 0, 50),
         ];
 
         if ($serviceFee > 0) {
@@ -328,7 +341,7 @@ class OrderController extends Controller
                 'id' => 'SERVICE_FEE',
                 'price' => $serviceFee,
                 'quantity' => 1,
-                'name' => 'Biaya layanan',
+                'name' => mb_substr(__('api.midtrans.service_fee', [], $buyerLocale), 0, 50),
             ];
         }
 
@@ -337,7 +350,7 @@ class OrderController extends Controller
                 'id' => 'INSURANCE',
                 'price' => $insuranceFee,
                 'quantity' => 1,
-                'name' => 'Asuransi pengiriman',
+                'name' => mb_substr(__('api.midtrans.insurance', [], $buyerLocale), 0, 50),
             ];
         }
 
@@ -355,7 +368,7 @@ class OrderController extends Controller
                 "gross_amount mismatch: grossAmount={$grossAmount}, itemDetailsSum={$itemDetailsSum}"
             ));
 
-            throw new InvalidOrderTotalException('Rincian item tidak konsisten dengan total order.');
+            throw new InvalidOrderTotalException(__('api.order.total_inconsistent'));
         }
 
         // Nomor order unik — padanan PHP dari generateOrderNumber() frontend.
@@ -383,6 +396,7 @@ class OrderController extends Controller
                 'user_id' => null,
                 'guest_email' => $data['guest_email'],
                 'guest_name' => $data['guest_name'],
+                'locale' => $data['locale'] ?? null,
                 'shipping_address' => [
                     'name' => $data['guest_name'],
                     'phone' => $data['phone'],

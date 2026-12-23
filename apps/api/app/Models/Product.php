@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
-    'category_id', 'name', 'slug', 'description', 'story', 'base_price', 'weight_grams', 'is_active',
+    'category_id', 'name', 'slug', 'description', 'description_en', 'story', 'story_en', 'base_price', 'weight_grams', 'is_active',
     'featured_on_home', 'home_sort_order', 'home_scale', 'cutout_image_path',
 ])]
 class Product extends Model

@@ -10,7 +10,8 @@ import { formatRupiah, type HomeProduct, type Product } from "@/lib/api";
 import PhotoFallback from "@/components/shop/PhotoFallback";
 import ProductStage from "@/components/landing/ProductStage";
 import { SHOP_CLOSED_PATH, SHOP_OPEN } from "@/lib/shop-status";
-import { useT } from "@/i18n/LocaleProvider";
+import { useLocale, useT } from "@/i18n/LocaleProvider";
+import { pickText } from "@/i18n/localized";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -36,6 +37,7 @@ export default function FeaturedProducts({
   homeProducts: HomeProduct[];
 }) {
   const t = useT();
+  const locale = useLocale();
   const root = useRef<HTMLElement>(null);
   const showStage = homeProducts.length > 0;
   const collectionHref = SHOP_OPEN ? "/shop" : SHOP_CLOSED_PATH;
@@ -147,7 +149,7 @@ export default function FeaturedProducts({
                   {product.name}
                 </h3>
                 <p className="mt-1 text-sm italic leading-relaxed text-ink/60">
-                  {product.story}
+                  {pickText(locale, product.story, product.story_en)}
                 </p>
                 <p className="mt-3 text-sm font-medium tracking-wide text-gold-dark">
                   {formatRupiah(product.base_price)}

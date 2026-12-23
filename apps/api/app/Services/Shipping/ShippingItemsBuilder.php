@@ -60,22 +60,25 @@ class ShippingItemsBuilder
             $variant = $variants->get($variantId);
 
             if ($variant === null) {
-                throw new InvalidShippingItemException('Produk di keranjang sudah tidak tersedia.');
+                throw new InvalidShippingItemException(__('api.shipping.cart_item_unavailable'));
             }
 
             $product = $variant->product;
 
             if ($product->is_active === false) {
-                throw new InvalidShippingItemException(
-                    "Produk {$product->name} ukuran {$variant->size} sudah tidak tersedia."
-                );
+                throw new InvalidShippingItemException(__('api.order.product_unavailable', [
+                    'product' => $product->name,
+                    'size' => $variant->size,
+                ]));
             }
 
             // Kolom weight_grams nullable untuk produk lama (lihat migration).
             // Jangan menebak berat — ongkir yang salah lebih merugikan daripada
             // menolak dengan pesan jelas sampai admin mengisinya.
             if ($product->weight_grams === null || $product->weight_grams < 1) {
-                throw new InvalidShippingItemException("Berat produk {$product->name} belum diatur.");
+                throw new InvalidShippingItemException(
+                    __('api.shipping.weight_missing', ['product' => $product->name]),
+                );
             }
 
             $resolved[] = [
