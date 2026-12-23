@@ -344,19 +344,24 @@ export type CheckoutQuoteErrorCode =
   | "total_changed";
 
 /**
- * Error dari POST /api/orders. `message` tetap siap tampil seperti sebelumnya;
+ * Error dari POST /api/orders. `serverMessage` = pesan siap tampil dari backend
+ * (bahasanya mengikuti backend), `null` kalau body tidak membawanya — teks
+ * pengganti dipilih PEMANGGIL dari dictionary sesuai bahasa aktif (modul ini
+ * tidak tahu bahasa). `message` bawaan Error hanya untuk log.
  * `status` dan `code` (kalau backend mengirimnya) dipakai halaman checkout
  * untuk bereaksi, mis. memuat ulang tarif pada CheckoutQuoteErrorCode.
  */
 export class OrderError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly serverMessage: string | null;
 
-  constructor(status: number, message: string, code?: string) {
-    super(message);
+  constructor(status: number, serverMessage: string | null, code?: string) {
+    super(serverMessage ?? `POST /api/orders failed (HTTP ${status}).`);
     this.name = "OrderError";
     this.status = status;
     this.code = code;
+    this.serverMessage = serverMessage;
   }
 }
 
@@ -368,13 +373,15 @@ export class OrderError extends Error {
  * diproses). Body keduanya sama: `{ data: { order_number, snap_token,
  * gross_amount } }`, jadi `res.ok` (true untuk 200 & 201) menangani keduanya.
  *
- * Backend sudah mengembalikan pesan error berbahasa Indonesia yang layak
- * ditampilkan ke user (semua dilempar sebagai OrderError):
+ * Backend sudah mengembalikan pesan error yang layak ditampilkan ke user
+ * (`serverMessage`; semua dilempar sebagai OrderError):
  * - 422 → validasi / stok tidak cukup / produk nonaktif / berat kosong
  *   (`body.message` apa adanya), atau ongkir/total berubah (`body.code` =
  *   CheckoutQuoteErrorCode)
  * - 409 → order dengan key ini masih diproses (`body.message` apa adanya)
  * - 502 → gagal menghubungi payment gateway / Biteship (`body.message` generik)
+ * Body tanpa `message` → `serverMessage` null; pemanggil menampilkan teks
+ * pengganti dari dictionary (dengan `status`).
  */
 export async function postOrder(payload: CreateOrderPayload): Promise<CreatedOrder> {
   const res = await fetch(apiUrl("/api/orders"), {
@@ -390,19 +397,9 @@ export async function postOrder(payload: CreateOrderPayload): Promise<CreatedOrd
       .json()
       .then((b: { message?: string; code?: string }) => b)
       .catch(() => undefined);
-    const message = body?.message;
-
-    if (
-      (res.status === 422 || res.status === 409 || res.status === 502) &&
-      message
-    ) {
-      throw new OrderError(res.status, message, body?.code);
-    }
-    throw new OrderError(
-      res.status,
-      message ?? `Gagal membuat order (HTTP ${res.status}).`,
-      body?.code,
-    );
+    // Sama seperti sebelumnya: pesan backend dipakai apa adanya kalau ada
+    // (status apa pun); kalau tidak, pemanggil memilih teks pengganti.
+    throw new OrderError(res.status, body?.message || null, body?.code);
   }
 
   const json = (await res.json()) as Envelope<CreatedOrder>;
@@ -451,14 +448,38 @@ export function isAbortError(err: unknown): boolean {
 }
 
 /**
- * Ubah response gagal endpoint ongkir jadi Error dengan pesan siap tampil.
- * Pola sama dengan postOrder: 422/502 → `body.message` dari backend (sudah
- * berbahasa Indonesia); 429 → pesan throttle sendiri karena body bawaan
- * Laravel ("Too Many Attempts.") berbahasa Inggris; lainnya → pesan generik.
+ * Error dari endpoint ongkir (GET /api/shipping/areas, POST /api/shipping/rates).
+ * Modul ini tidak menyusun teks tampilan; pemanggil memilihnya dari dictionary:
+ * - `throttled` (429) → pesan throttle sendiri, karena body bawaan Laravel
+ *   ("Too Many Attempts.") tidak layak tampil;
+ * - `serverMessage` (422/502 dengan `body.message`) → tampil apa adanya;
+ * - selain itu → teks "gagal ..." generik + `status`.
+ * `message` bawaan Error hanya untuk log.
  */
-async function shippingError(res: Response, fallback: string): Promise<Error> {
+export class ShippingError extends Error {
+  readonly status: number;
+  readonly throttled: boolean;
+  readonly serverMessage: string | null;
+
+  constructor(
+    endpoint: string,
+    status: number,
+    serverMessage: string | null,
+  ) {
+    super(serverMessage ?? `${endpoint} failed (HTTP ${status}).`);
+    this.name = "ShippingError";
+    this.status = status;
+    this.throttled = status === 429;
+    this.serverMessage = serverMessage;
+  }
+}
+
+async function shippingError(
+  res: Response,
+  endpoint: string,
+): Promise<ShippingError> {
   if (res.status === 429) {
-    return new Error("Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.");
+    return new ShippingError(endpoint, res.status, null);
   }
 
   const message = await res
@@ -466,10 +487,9 @@ async function shippingError(res: Response, fallback: string): Promise<Error> {
     .then((body: { message?: string }) => body?.message)
     .catch(() => undefined);
 
-  if ((res.status === 422 || res.status === 502) && message) {
-    return new Error(message);
-  }
-  return new Error(`${fallback} (HTTP ${res.status}).`);
+  const serverMessage =
+    (res.status === 422 || res.status === 502) && message ? message : null;
+  return new ShippingError(endpoint, res.status, serverMessage);
 }
 
 /**
@@ -489,7 +509,7 @@ export async function searchShippingAreas(
   );
 
   if (!res.ok) {
-    throw await shippingError(res, "Gagal mencari area");
+    throw await shippingError(res, "GET /api/shipping/areas");
   }
 
   const json = (await res.json()) as Envelope<ShippingArea[]>;
@@ -545,7 +565,7 @@ export async function getShippingRates(
   });
 
   if (!res.ok) {
-    throw await shippingError(res, "Gagal mengambil ongkir");
+    throw await shippingError(res, "POST /api/shipping/rates");
   }
 
   const json = (await res.json()) as Envelope<ShippingRate[]> & {

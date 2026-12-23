@@ -12,12 +12,14 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { formatRupiah, type Product } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
+import { useT } from "@/i18n/LocaleProvider";
 
 export default function ProductPurchasePanel({
   product,
 }: {
   product: Product;
 }) {
+  const t = useT();
   const { addItem } = useCart();
   const { variants } = product;
 
@@ -57,7 +59,7 @@ export default function ProductPurchasePanel({
       {variants.length > 0 && (
         <div className="mt-10">
           <p className="text-xs font-medium uppercase tracking-[0.3em] text-cream/60">
-            Ukuran
+            {t.purchase.size}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             {variants.map((variant) => {
@@ -78,7 +80,11 @@ export default function ProductPurchasePanel({
                         ? "border-gold bg-gold text-ink"
                         : "border-cream/30 text-cream hover:border-gold",
                   ].join(" ")}
-                  title={soldOut ? "Stok habis" : `Stok: ${variant.stock}`}
+                  title={
+                    soldOut
+                      ? t.purchase.soldOutTitle
+                      : t.purchase.stockTitle(variant.stock)
+                  }
                 >
                   {variant.size}
                 </button>
@@ -87,7 +93,7 @@ export default function ProductPurchasePanel({
           </div>
           {allOutOfStock && (
             <p className="mt-3 text-sm text-cream/50">
-              Semua ukuran sedang habis.
+              {t.purchase.allSizesSoldOut}
             </p>
           )}
         </div>
@@ -104,12 +110,12 @@ export default function ProductPurchasePanel({
             : "bg-gold text-ink hover:bg-gold-dark",
         ].join(" ")}
       >
-        {allOutOfStock ? "Stok Habis" : "Tambah ke Keranjang"}
+        {allOutOfStock ? t.purchase.soldOut : t.purchase.addToCart}
       </button>
 
       {!selectedVariant && !allOutOfStock && (
         <p className="mt-3 text-xs text-cream/40">
-          Pilih ukuran terlebih dahulu.
+          {t.purchase.selectSizeFirst}
         </p>
       )}
 
@@ -118,12 +124,12 @@ export default function ProductPurchasePanel({
           role="status"
           className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-cream/80"
         >
-          <span className="text-gold">✓ Ditambahkan ke keranjang.</span>
+          <span className="text-gold">{t.purchase.addedToCart}</span>
           <Link
             href="/cart"
             className="underline decoration-cream/30 underline-offset-4 transition-colors hover:text-gold"
           >
-            Lihat keranjang →
+            {t.purchase.viewCart}
           </Link>
         </p>
       )}

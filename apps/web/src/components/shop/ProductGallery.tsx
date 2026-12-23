@@ -6,6 +6,7 @@ import useEmblaCarousel, {
   type UseEmblaCarouselType,
 } from "embla-carousel-react";
 import type { ProductImage } from "@/lib/api";
+import { useT } from "@/i18n/LocaleProvider";
 import ProductLightbox, { ArrowButton } from "@/components/shop/ProductLightbox";
 
 type EmblaApi = NonNullable<UseEmblaCarouselType[1]>;
@@ -32,6 +33,7 @@ export default function ProductGallery({
   images: ProductImage[];
   productName: string;
 }) {
+  const t = useT();
   const count = images.length;
   const multiple = count > 1;
 
@@ -106,7 +108,7 @@ export default function ProductGallery({
         ref={regionRef}
         role="region"
         aria-roledescription="carousel"
-        aria-label={`Galeri foto ${productName}`}
+        aria-label={t.product.galleryLabel(productName)}
         tabIndex={0}
         onKeyDown={handleKeyDown}
         className="relative rounded-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-gold"
@@ -118,18 +120,18 @@ export default function ProductGallery({
                 key={image.url}
                 role="group"
                 aria-roledescription="slide"
-                aria-label={`${i + 1} dari ${count}`}
+                aria-label={t.product.slideLabel(i + 1, count)}
                 className="min-w-0 flex-[0_0_100%]"
               >
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(i)}
-                  aria-label={`Perbesar foto ${i + 1}`}
+                  aria-label={t.product.enlargePhoto(i + 1)}
                   className="relative block aspect-[3/4] w-full cursor-zoom-in overflow-hidden rounded-sm bg-ink-soft"
                 >
                   <Image
                     src={image.url}
-                    alt={`${productName} — foto ${i + 1}`}
+                    alt={t.product.photoAlt(productName, i + 1)}
                     fill
                     preload={i === 0}
                     sizes="(max-width: 1024px) 100vw, 50vw"
@@ -178,7 +180,7 @@ export default function ProductGallery({
                 }}
                 type="button"
                 onClick={() => emblaApi?.scrollTo(i)}
-                aria-label={`Tampilkan foto ${i + 1}`}
+                aria-label={t.product.showPhoto(i + 1)}
                 aria-current={active ? "true" : undefined}
                 className={[
                   "relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-sm border bg-ink-soft transition-opacity",

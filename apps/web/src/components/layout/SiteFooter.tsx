@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { SHOP_CLOSED_PATH, SHOP_OPEN } from "@/lib/shop-status";
+import { useT } from "@/i18n/LocaleProvider";
 
 /**
  * Footer global (Milestone 6, Bagian A) — dipasang di root layout, muncul di
@@ -15,6 +16,7 @@ import { SHOP_CLOSED_PATH, SHOP_OPEN } from "@/lib/shop-status";
 const INSTAGRAM_URL = "https://www.instagram.com/velcroethereal";
 
 export default function SiteFooter() {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
@@ -33,14 +35,14 @@ export default function SiteFooter() {
             Velcro Ethereal
           </p>
           <p className="max-w-xs text-sm leading-relaxed text-cream/60">
-            Pakaian bordir tangan — warisan yang dijahit untuk melampaui musim.
+            {t.footer.tagline}
           </p>
           <a
             href={INSTAGRAM_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex w-fit items-center gap-2 text-sm text-cream/70 transition-colors hover:text-gold"
-            aria-label="Instagram Velcro Ethereal (buka di tab baru)"
+            aria-label={t.footer.instagramLabel}
           >
             <svg
               width="18"
@@ -62,9 +64,9 @@ export default function SiteFooter() {
         </div>
 
         {/* Kolom 2 — Koleksi */}
-        <nav aria-label="Koleksi" className="flex flex-col gap-4">
+        <nav aria-label={t.footer.collectionsHeading} className="flex flex-col gap-4">
           <p className="text-xs font-medium uppercase tracking-[0.3em] text-gold">
-            Koleksi
+            {t.footer.collectionsHeading}
           </p>
           <Link
             href={SHOP_OPEN ? "/shop" : SHOP_CLOSED_PATH}
@@ -75,15 +77,15 @@ export default function SiteFooter() {
         </nav>
 
         {/* Kolom 3 — Tentang (anchor ke section landing) */}
-        <nav aria-label="Tentang" className="flex flex-col gap-4">
+        <nav aria-label={t.footer.aboutHeading} className="flex flex-col gap-4">
           <p className="text-xs font-medium uppercase tracking-[0.3em] text-gold">
-            Tentang
+            {t.footer.aboutHeading}
           </p>
           <Link
             href="/#filosofi"
             className="w-fit text-sm text-cream/70 transition-colors hover:text-gold"
           >
-            Filosofi Brand
+            {t.footer.philosophy}
           </Link>
           <Link
             href="/#craftsmanship"
@@ -96,16 +98,16 @@ export default function SiteFooter() {
         {/* Kolom 4 — Newsletter (placeholder, tanpa backend) */}
         <div className="flex flex-col gap-4">
           <p className="text-xs font-medium uppercase tracking-[0.3em] text-gold">
-            Kabar Rilis Terbatas
+            {t.footer.newsletterHeading}
           </p>
           {submitted ? (
             <p className="text-sm leading-relaxed text-cream/80" role="status">
-              Terima kasih! Kami akan mengabari saat rilis berikutnya.
+              {t.footer.newsletterThanks}
             </p>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-3">
               <label htmlFor="footer-email" className="sr-only">
-                Alamat email
+                {t.footer.emailLabel}
               </label>
               <input
                 id="footer-email"
@@ -113,14 +115,14 @@ export default function SiteFooter() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="email@anda.com"
+                placeholder={t.footer.emailPlaceholder}
                 className="w-full rounded-sm border border-cream/20 bg-transparent px-4 py-3 text-sm text-cream placeholder:text-cream/40 focus:border-gold focus:outline-none"
               />
               <button
                 type="submit"
                 className="w-fit rounded-full border border-gold px-6 py-2.5 text-xs font-medium uppercase tracking-[0.2em] text-cream transition-colors hover:bg-gold hover:text-ink"
               >
-                Kirim
+                {t.footer.submit}
               </button>
             </form>
           )}
@@ -129,7 +131,7 @@ export default function SiteFooter() {
 
       <div className="mx-auto mt-14 max-w-6xl border-t border-cream/10 pt-8">
         <p className="text-xs uppercase tracking-[0.25em] text-cream/40">
-          © 2026 Velcro Ethereal. Limited Production — Setiap piece bernomor.
+          © 2026 Velcro Ethereal. Limited Production — {t.footer.numbered}
         </p>
       </div>
     </footer>

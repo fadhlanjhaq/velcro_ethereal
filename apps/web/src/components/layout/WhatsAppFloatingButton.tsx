@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { SiWhatsapp } from "react-icons/si";
+import { useT } from "@/i18n/LocaleProvider";
 
 /**
  * Tombol WhatsApp melayang di pojok kanan bawah, muncul di semua halaman route
@@ -19,6 +20,7 @@ import { SiWhatsapp } from "react-icons/si";
  */
 export default function WhatsAppFloatingButton({ href }: { href: string }) {
   const pathname = usePathname();
+  const t = useT();
   if (pathname === "/checkout") return null;
 
   return (
@@ -26,7 +28,7 @@ export default function WhatsAppFloatingButton({ href }: { href: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Hubungi kami via WhatsApp (buka di tab baru)"
+      aria-label={t.whatsapp.floatingLabel}
       className="fixed bottom-6 right-6 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 bg-ink-soft text-gold shadow-lg shadow-black/40 transition-colors duration-300 hover:bg-gold hover:text-ink sm:bottom-8 sm:right-8"
     >
       <SiWhatsapp className="text-2xl" aria-hidden="true" />

@@ -5,15 +5,16 @@ import { getProductBySlug } from "@/lib/api";
 import PhotoFallback from "@/components/shop/PhotoFallback";
 import ProductGallery from "@/components/shop/ProductGallery";
 import ProductPurchasePanel from "@/components/shop/ProductPurchasePanel";
+import { getT } from "@/i18n/get-locale";
 
 export async function generateMetadata(
   props: PageProps<"/shop/[slug]">,
 ): Promise<Metadata> {
   const { slug } = await props.params;
-  const product = await getProductBySlug(slug);
+  const [product, t] = await Promise.all([getProductBySlug(slug), getT()]);
 
   if (!product) {
-    return { title: "Product Not Found — Velcro Ethereal" };
+    return { title: t.meta.productNotFoundTitle };
   }
 
   return {
@@ -33,7 +34,7 @@ export default async function ProductDetailPage(
   props: PageProps<"/shop/[slug]">,
 ) {
   const { slug } = await props.params;
-  const product = await getProductBySlug(slug);
+  const [product, t] = await Promise.all([getProductBySlug(slug), getT()]);
 
   if (!product) {
     notFound();
@@ -49,7 +50,7 @@ export default async function ProductDetailPage(
           <span className="transition-transform duration-300 group-hover:-translate-x-1">
             ←
           </span>
-          Kembali ke Koleksi
+          {t.product.backToCollection}
         </Link>
 
         <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">

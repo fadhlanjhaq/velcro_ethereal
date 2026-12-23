@@ -8,6 +8,7 @@ import useEmblaCarousel, {
 } from "embla-carousel-react";
 import type { ProductImage } from "@/lib/api";
 import { useLenis } from "@/components/SmoothScrollProvider";
+import { useT } from "@/i18n/LocaleProvider";
 
 type EmblaApi = NonNullable<UseEmblaCarouselType[1]>;
 
@@ -38,6 +39,7 @@ export default function ProductLightbox({
   startIndex: number;
   onClose: (lastIndex: number) => void;
 }) {
+  const t = useT();
   const count = images.length;
   const multiple = count > 1;
   const lenisRef = useLenis();
@@ -123,7 +125,7 @@ export default function ProductLightbox({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Foto ${productName}`}
+      aria-label={t.product.lightboxLabel(productName)}
       className="fixed inset-0 z-[70] bg-ink/95 text-cream"
     >
       <div ref={emblaRef} className="absolute inset-0 overflow-hidden">
@@ -133,14 +135,14 @@ export default function ProductLightbox({
               key={image.url}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} dari ${count}`}
+              aria-label={t.product.slideLabel(i + 1, count)}
               onClick={handleSlideClick}
               className="relative h-full min-w-0 flex-[0_0_100%] px-4 py-16 lg:px-24"
             >
               <div className="relative h-full w-full">
                 <Image
                   src={image.url}
-                  alt={`${productName} — foto ${i + 1}`}
+                  alt={t.product.photoAlt(productName, i + 1)}
                   fill
                   sizes="100vw"
                   className="object-contain"
@@ -159,7 +161,7 @@ export default function ProductLightbox({
         ref={closeButtonRef}
         type="button"
         onClick={close}
-        aria-label="Tutup"
+        aria-label={t.product.closeLightbox}
         className="absolute right-4 top-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full border border-cream/20 bg-ink/60 text-cream backdrop-blur-md transition-colors hover:border-gold hover:text-gold lg:right-6 lg:top-6"
       >
         <svg
@@ -235,11 +237,14 @@ export function ArrowButton({
   onClick: () => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={direction === "prev" ? "Foto sebelumnya" : "Foto berikutnya"}
+      aria-label={
+        direction === "prev" ? t.product.previousPhoto : t.product.nextPhoto
+      }
       className={[
         "z-10 h-10 w-10 items-center justify-center rounded-full border border-gold/40 bg-ink/60 text-cream backdrop-blur-md transition-colors hover:border-gold hover:text-gold",
         className,

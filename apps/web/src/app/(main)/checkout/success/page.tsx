@@ -27,6 +27,7 @@ import { Suspense, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCart } from "@/context/CartContext";
+import { useT } from "@/i18n/LocaleProvider";
 
 function SuccessContent() {
   const params = useSearchParams();
@@ -42,6 +43,7 @@ function SuccessContent() {
       }).toString()}`
     : null;
   const { clearCart } = useCart();
+  const t = useT();
 
   // Reset keranjang begitu sampai di halaman ini (= popup Snap selesai
   // sukses/pending). Sengaja bukan di /checkout/payment supaya cart tetap ada
@@ -79,28 +81,26 @@ function SuccessContent() {
       {isPaid ? (
         <>
           <h1 className="mt-8 font-serif text-4xl font-light sm:text-5xl">
-            Pesanan Berhasil!
+            {t.success.paidTitle}
           </h1>
           <p className="mt-4 leading-relaxed text-cream/70">
-            Terima kasih. Pesananmu telah kami terima dan sedang kami siapkan.
+            {t.success.paidBody}
           </p>
         </>
       ) : (
         <>
           <h1 className="mt-8 font-serif text-4xl font-light sm:text-5xl">
-            Menunggu Pembayaran
+            {t.success.pendingTitle}
           </h1>
           <p className="mt-4 leading-relaxed text-cream/70">
-            Pesananmu sudah tercatat. Selesaikan pembayaran sesuai instruksi
-            sebelum batas waktu. Pesanan diproses setelah pembayaran kami
-            terima.
+            {t.success.pendingBody}
           </p>
         </>
       )}
 
       <div className="mt-8 w-full rounded-sm border border-cream/10 bg-ink-soft px-6 py-5">
         <p className="text-xs uppercase tracking-[0.3em] text-cream/50">
-          Nomor Order
+          {t.common.orderNumber}
         </p>
         <p className="mt-2 font-serif text-2xl font-medium tabular-nums text-gold">
           {orderNumber}
@@ -108,8 +108,7 @@ function SuccessContent() {
       </div>
 
       <p className="mt-6 text-xs leading-relaxed text-cream/40">
-        Simpan nomor order ini. Status pembayaran diperbarui otomatis begitu
-        Midtrans mengonfirmasi transaksi.
+        {t.success.keepOrderNumber}
       </p>
 
       {!isPaid && resumeHref && (
@@ -118,11 +117,10 @@ function SuccessContent() {
             href={resumeHref}
             className="inline-flex rounded-full bg-gold px-8 py-3.5 text-sm font-medium uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold-dark"
           >
-            Lanjutkan Pembayaran
+            {t.success.continuePayment}
           </Link>
           <p className="mt-3 max-w-xs text-[11px] leading-relaxed text-cream/50">
-            Gunakan tombol ini untuk melihat kembali instruksi pembayaran
-            selama batas waktu pembayaran belum lewat.
+            {t.success.continuePaymentHint}
           </p>
         </div>
       )}
@@ -138,7 +136,7 @@ function SuccessContent() {
             : "mt-10 bg-gold text-ink hover:bg-gold-dark",
         ].join(" ")}
       >
-        Lanjut Belanja
+        {t.success.continueShopping}
       </Link>
     </div>
   );

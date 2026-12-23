@@ -10,6 +10,7 @@ import { formatRupiah, type HomeProduct, type Product } from "@/lib/api";
 import PhotoFallback from "@/components/shop/PhotoFallback";
 import ProductStage from "@/components/landing/ProductStage";
 import { SHOP_CLOSED_PATH, SHOP_OPEN } from "@/lib/shop-status";
+import { useT } from "@/i18n/LocaleProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -34,6 +35,7 @@ export default function FeaturedProducts({
   products: Product[];
   homeProducts: HomeProduct[];
 }) {
+  const t = useT();
   const root = useRef<HTMLElement>(null);
   const showStage = homeProducts.length > 0;
   const collectionHref = SHOP_OPEN ? "/shop" : SHOP_CLOSED_PATH;
@@ -94,7 +96,7 @@ export default function FeaturedProducts({
                 showStage ? "lg:[@media(min-height:720px)]:mb-3" : "",
               ].join(" ")}
             >
-              Koleksi
+              {t.home.collectionEyebrow}
             </p>
             <h2
               id="featured-heading"
@@ -160,12 +162,13 @@ export default function FeaturedProducts({
 }
 
 function CollectionLink({ href }: { href: string }) {
+  const t = useT();
   return (
     <Link
       href={href}
       className="group inline-flex items-center gap-2 self-start text-sm font-medium uppercase tracking-[0.2em] text-ink transition-colors hover:text-gold-dark sm:self-auto"
     >
-      Lihat Koleksi Lengkap
+      {t.home.viewFullCollection}
       <span className="transition-transform duration-300 group-hover:translate-x-1">
         →
       </span>

@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { getCategories, getProducts } from "@/lib/api";
 import ShopCatalog from "@/components/shop/ShopCatalog";
+import { getT } from "@/i18n/get-locale";
 
-export const metadata: Metadata = {
-  title: "Velcro Ethereal — Collection",
-  description:
-    "Katalog lengkap Heritage Collection — jaket dengan bordir artisanal.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t.meta.shopTitle,
+    description: t.meta.shopDescription,
+  };
+}
 
 /**
  * /shop — Server Component. Fetch produk asli dari API Laravel (lib/api.ts) +
@@ -17,6 +20,7 @@ export const metadata: Metadata = {
  * gagal dimuat tetap melempar error seperti sebelumnya (isi utama halaman).
  */
 export default async function ShopPage() {
+  const t = await getT();
   const [products, categories] = await Promise.all([
     getProducts(),
     getCategories().catch((error: unknown) => {
@@ -30,9 +34,9 @@ export default async function ShopPage() {
       products={products}
       categories={categories}
       activeSlug={null}
-      eyebrow="Koleksi"
+      eyebrow={t.shop.eyebrow}
       title="Heritage Collection"
-      description="Jaket dengan bordir artisanal — setiap motif diproduksi dalam jumlah terbatas."
+      description={t.shop.description}
     />
   );
 }

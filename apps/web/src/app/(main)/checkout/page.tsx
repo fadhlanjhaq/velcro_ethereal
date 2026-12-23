@@ -59,12 +59,15 @@ import {
   OrderError,
   postOrder,
   searchShippingAreas,
+  ShippingError,
   type ShippingArea,
   type ShippingQuoteItem,
   type ShippingRate,
 } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
 import { useLenis } from "@/components/SmoothScrollProvider";
+import { useT } from "@/i18n/LocaleProvider";
+import type { Dictionary } from "@/i18n/dictionaries";
 
 const ICON = {
   clock: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
@@ -116,7 +119,9 @@ type RatesResult =
       serviceFee: null;
       items: null;
       subtotal: null;
-      error: string;
+      // Error mentah (bukan teks jadi) — teksnya dipilih saat render lewat
+      // shippingErrorText(), jadi ikut berganti saat bahasa diganti.
+      error: { cause: unknown };
     };
 
 type RatesStatus = "idle" | "loading" | "error" | "success";
@@ -124,7 +129,10 @@ type RatesStatus = "idle" | "loading" | "error" | "success";
 // Field yang divalidasi di sisi client sebelum submit. Urutan array = urutan
 // tampil di form = urutan pemilihan field pertama yang difokuskan.
 type FieldKey = "name" | "email" | "phone" | "area" | "addressDetail";
-type FieldErrors = Partial<Record<FieldKey, string>>;
+// Yang disimpan KEY pesan (bukan teksnya) supaya error yang sudah tampil ikut
+// berganti bahasa; teks dari t.checkout.fieldErrors saat render.
+type FieldErrorKey = keyof Dictionary["checkout"]["fieldErrors"];
+type FieldErrors = Partial<Record<FieldKey, FieldErrorKey>>;
 
 const FIELD_ORDER: FieldKey[] = [
   "name",
@@ -214,6 +222,10 @@ function useIsClient() {
 }
 
 export default function CheckoutPage() {
+  // Dictionary HANYA dipakai saat render / di event handler — sengaja tidak
+  // masuk dependency effect mana pun, supaya ganti bahasa tidak memicu ulang
+  // cek ongkir atau submit.
+  const t = useT();
   const router = useRouter();
   const { items, subtotal, count, syncPrices } = useCart();
   const [form, setForm] = useState({
@@ -235,7 +247,10 @@ export default function CheckoutPage() {
   // /api/orders → key berubah → tarif diambil ulang (state lama dilewati).
   const [ratesRetry, setRatesRetry] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Error submit (mentah); teksnya disusun saat render — lihat submitErrorText.
+  const [submitError, setSubmitError] = useState<{ cause: unknown } | null>(
+    null,
+  );
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const lenisRef = useLenis();
 
@@ -406,8 +421,7 @@ export default function CheckoutPage() {
           serviceFee: null,
           items: null,
           subtotal: null,
-          error:
-            err instanceof Error ? err.message : "Gagal mengambil ongkir.",
+          error: { cause: err },
         });
       });
 
@@ -416,7 +430,7 @@ export default function CheckoutPage() {
 
   let ratesStatus: RatesStatus = "idle";
   let rates: ShippingRate[] = [];
-  let ratesError: string | null = null;
+  let ratesError: { cause: unknown } | null = null;
   // Hanya diketahui setelah tarif sukses dimuat (dikirim di meta yang sama).
   let serviceFee = 0;
   // Angka backend untuk ringkasan; null selama belum ada tarif sukses (ringkasan
@@ -469,14 +483,25 @@ export default function CheckoutPage() {
   // di handleSubmit, yang menandai field dan membawa pembeli ke sana.
   const submitDisabled = isSubmitting || ratesStatus === "loading";
   const submitLabel = isSubmitting
-    ? "Memproses…"
+    ? t.checkout.processing
     : ratesStatus === "loading"
-      ? "Memuat ongkir…"
-      : "Lanjut ke Pembayaran";
+      ? t.checkout.loadingRates
+      : t.checkout.continueToPayment;
 
-  let shippingHint = "Pilih layanan pengiriman";
-  if (!selectedArea) shippingHint = "Pilih area tujuan";
-  else if (ratesStatus === "loading") shippingHint = "Memuat ongkir…";
+  let shippingHint = t.checkout.hintSelectService;
+  if (!selectedArea) shippingHint = t.checkout.hintSelectArea;
+  else if (ratesStatus === "loading") shippingHint = t.checkout.loadingRates;
+
+  const submitErrorText = submitError
+    ? orderErrorText(submitError.cause, t)
+    : null;
+  const ratesErrorText = ratesError
+    ? shippingErrorText(ratesError.cause, t, "rates")
+    : null;
+  const fieldErrorText = (key: FieldKey) => {
+    const code = fieldErrors[key];
+    return code ? t.checkout.fieldErrors[code] : undefined;
+  };
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -486,23 +511,23 @@ export default function CheckoutPage() {
     // Validasi client: tandai SEMUA field yang salah, fokuskan yang pertama.
     const errors: FieldErrors = {};
     if (form.name.trim() === "") {
-      errors.name = "Nama penerima wajib diisi.";
+      errors.name = "nameRequired";
     }
     const email = form.email.trim();
     if (email === "") {
-      errors.email = "Email wajib diisi.";
+      errors.email = "emailRequired";
     } else if (!EMAIL_PATTERN.test(email)) {
-      errors.email = "Format email tidak valid.";
+      errors.email = "emailInvalid";
     }
     // Format nomor telepon tetap divalidasi backend.
     if (form.phone.trim() === "") {
-      errors.phone = "Nomor telepon wajib diisi.";
+      errors.phone = "phoneRequired";
     }
     if (!selectedArea) {
-      errors.area = "Pilih area tujuan dari daftar.";
+      errors.area = "areaRequired";
     }
     if (form.addressDetail.trim() === "") {
-      errors.addressDetail = "Alamat detail wajib diisi.";
+      errors.addressDetail = "addressRequired";
     }
     setFieldErrors(errors);
 
@@ -532,7 +557,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    setErrorMessage(null);
+    setSubmitError(null);
     setIsSubmitting(true);
 
     try {
@@ -566,11 +591,7 @@ export default function CheckoutPage() {
         `/checkout/payment?order=${encodeURIComponent(order_number)}&token=${encodeURIComponent(snap_token)}&gross=${gross_amount}`,
       );
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : "Terjadi kesalahan. Coba lagi sebentar.",
-      );
+      setSubmitError({ cause: err });
 
       // Angka yang dilihat pembeli sudah basi → muat ulang tarif. Order tidak
       // dibuat (ditolak sebelum / di dalam transaksi yang di-rollback), jadi
@@ -597,16 +618,16 @@ export default function CheckoutPage() {
       <main className="flex-1 bg-ink px-6 pb-24 pt-28 text-cream sm:pt-36">
         <div className="mx-auto max-w-4xl">
           <h1 className="font-serif text-4xl font-light sm:text-6xl">
-            Checkout
+            {t.checkout.title}
           </h1>
           <p className="mt-8 text-cream/70">
-            Tidak ada item untuk di-checkout.
+            {t.checkout.empty}
           </p>
           <Link
             href="/shop"
             className="mt-6 inline-flex rounded-full border border-gold px-8 py-3 text-sm font-medium uppercase tracking-[0.2em] text-cream transition-colors hover:bg-gold hover:text-ink"
           >
-            Jelajahi Koleksi
+            {t.cart.explore}
           </Link>
         </div>
       </main>
@@ -634,14 +655,14 @@ export default function CheckoutPage() {
     coverage: quoteSubtotal ?? displaySubtotal,
     onChange: (checked: boolean) => {
       setWantsInsurance(checked);
-      setErrorMessage(null);
+      setSubmitError(null);
     },
   };
 
   return (
     <main className="flex-1 bg-ink px-6 pb-24 pt-28 text-cream sm:pt-36">
       <div className="mx-auto max-w-6xl">
-        <h1 className="sr-only">Checkout</h1>
+        <h1 className="sr-only">{t.checkout.title}</h1>
 
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
           {/* Form penerima + metode pengiriman */}
@@ -655,14 +676,14 @@ export default function CheckoutPage() {
             className="flex flex-col gap-10 lg:col-span-7"
           >
             <section className="flex flex-col gap-5">
-              <SectionTitle>Alamat Pengiriman</SectionTitle>
+              <SectionTitle>{t.checkout.shippingAddress}</SectionTitle>
 
               <Field
                 id="name"
-                label="Nama Penerima"
-                placeholder="Masukkan nama lengkap Anda"
+                label={t.checkout.recipientName}
+                placeholder={t.checkout.recipientNamePlaceholder}
                 value={form.name}
-                error={fieldErrors.name}
+                error={fieldErrorText("name")}
                 onChange={(v) => {
                   setForm((f) => ({ ...f, name: v }));
                   clearFieldError("name");
@@ -670,11 +691,11 @@ export default function CheckoutPage() {
               />
               <Field
                 id="email"
-                label="Email"
+                label={t.checkout.email}
                 type="email"
-                placeholder="nama@domain.com"
+                placeholder={t.checkout.emailPlaceholder}
                 value={form.email}
-                error={fieldErrors.email}
+                error={fieldErrorText("email")}
                 onChange={(v) => {
                   setForm((f) => ({ ...f, email: v }));
                   clearFieldError("email");
@@ -682,11 +703,11 @@ export default function CheckoutPage() {
               />
               <Field
                 id="phone"
-                label="Nomor Telepon"
+                label={t.checkout.phone}
                 type="tel"
-                placeholder="+62 8..."
+                placeholder={t.checkout.phonePlaceholder}
                 value={form.phone}
-                error={fieldErrors.phone}
+                error={fieldErrorText("phone")}
                 onChange={(v) => {
                   setForm((f) => ({ ...f, phone: v }));
                   clearFieldError("phone");
@@ -694,13 +715,13 @@ export default function CheckoutPage() {
               />
               <AreaCombobox
                 selected={selectedArea}
-                error={fieldErrors.area}
+                error={fieldErrorText("area")}
                 onChange={(area) => {
                   setSelectedArea(area);
                   if (area) clearFieldError("area");
                   // Pembeli mengubah pilihan → pesan penolakan lama tidak
                   // relevan lagi.
-                  setErrorMessage(null);
+                  setSubmitError(null);
                 }}
               />
               <div className="flex flex-col gap-2">
@@ -708,7 +729,7 @@ export default function CheckoutPage() {
                   htmlFor="address-detail"
                   className="text-xs font-medium uppercase tracking-wider text-cream/80"
                 >
-                  Alamat Detail
+                  {t.checkout.addressDetail}
                 </label>
                 <textarea
                   id="address-detail"
@@ -732,21 +753,21 @@ export default function CheckoutPage() {
                       ? "border-red-400/60"
                       : "border-cream/20",
                   ].join(" ")}
-                  placeholder="Nama jalan, nomor rumah, RT/RW, patokan"
+                  placeholder={t.checkout.addressDetailPlaceholder}
                 />
                 {fieldErrors.addressDetail && (
                   <p
                     id="address-detail-error"
                     className="text-[11px] text-red-300"
                   >
-                    {fieldErrors.addressDetail}
+                    {fieldErrorText("addressDetail")}
                   </p>
                 )}
               </div>
               <Field
                 id="courier-note"
-                label="Catatan untuk Kurir (opsional)"
-                placeholder="Mis. titip ke satpam, pagar hitam"
+                label={t.checkout.courierNote}
+                placeholder={t.checkout.courierNotePlaceholder}
                 value={form.courierNote}
                 required={false}
                 maxLength={COURIER_NOTE_MAX}
@@ -757,11 +778,11 @@ export default function CheckoutPage() {
             <section id="shipping-method" className="flex flex-col gap-5">
               <div className="flex items-baseline justify-between border-b border-cream/10 pb-2">
                 <h2 className="font-serif text-sm font-medium uppercase tracking-[0.28em] text-gold">
-                  Pilih Metode Pengiriman
+                  {t.checkout.shippingMethod}
                 </h2>
                 {ratesStatus === "success" && (
                   <span className="text-[11px] text-cream/50">
-                    {rates.length} Layanan Tersedia
+                    {t.checkout.servicesAvailable(rates.length)}
                   </span>
                 )}
               </div>
@@ -770,20 +791,20 @@ export default function CheckoutPage() {
                   waktu order — dijelaskan supaya pembeli tidak salah berharap. */}
               {ratesStatus === "success" && rates.length > 0 && (
                 <p className="-mt-2 text-[11px] text-cream/50">
-                  Estimasi dihitung sejak paket diserahkan ke kurir.
+                  {t.checkout.etdNote}
                 </p>
               )}
 
               {ratesStatus === "idle" && (
                 <p className="text-sm text-cream/60">
-                  Pilih area tujuan untuk melihat pilihan pengiriman.
+                  {t.checkout.selectAreaFirst}
                 </p>
               )}
 
               {ratesStatus === "loading" && (
                 <div
                   role="status"
-                  aria-label="Memuat pilihan pengiriman"
+                  aria-label={t.checkout.loadingOptions}
                   className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
                 >
                   {[0, 1].map((i) => (
@@ -813,27 +834,27 @@ export default function CheckoutPage() {
                   role="alert"
                   className="flex flex-col items-start gap-3 rounded-sm border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm leading-relaxed text-cream/90 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <span>{ratesError}</span>
+                  <span>{ratesErrorText}</span>
                   <button
                     type="button"
                     onClick={() => setRatesRetry((n) => n + 1)}
                     className="shrink-0 rounded-full border border-gold px-5 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-cream transition-colors hover:bg-gold hover:text-ink"
                   >
-                    Coba lagi
+                    {t.common.tryAgain}
                   </button>
                 </div>
               )}
 
               {ratesStatus === "success" && rates.length === 0 && (
                 <p className="text-sm text-cream/60">
-                  Belum ada layanan pengiriman ke area ini.
+                  {t.checkout.noServices}
                 </p>
               )}
 
               {ratesStatus === "success" && rates.length > 0 && (
                 <div
                   role="radiogroup"
-                  aria-label="Pilihan kurir pengiriman"
+                  aria-label={t.checkout.courierOptions}
                   className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
                 >
                   {rates.map((opt) => {
@@ -855,12 +876,12 @@ export default function CheckoutPage() {
                           <span className="absolute -top-2.5 right-3 flex gap-1.5">
                             {isCheapest && (
                               <span className="bg-gold px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ink">
-                                Termurah
+                                {t.checkout.cheapest}
                               </span>
                             )}
                             {isFastest && (
                               <span className="border border-gold bg-ink px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-gold">
-                                Tercepat
+                                {t.checkout.fastest}
                               </span>
                             )}
                           </span>
@@ -878,7 +899,7 @@ export default function CheckoutPage() {
                             const insurable =
                               opt.insurance_available && opt.insurance_fee > 0;
                             if (!insurable) setWantsInsurance(false);
-                            setErrorMessage(null);
+                            setSubmitError(null);
                           }}
                           className="sr-only"
                         />
@@ -930,7 +951,7 @@ export default function CheckoutPage() {
                               d={isFastest ? ICON.bolt : ICON.clock}
                               className={selected ? "text-gold" : "text-gold/70"}
                             />
-                            {formatEtd(opt.etd)}
+                            {formatEtd(opt.etd, t)}
                           </span>
                           <span
                             className={[
@@ -970,7 +991,7 @@ export default function CheckoutPage() {
             >
               {/* 1) Header tetap */}
               <h2 className="shrink-0 border-b border-cream/10 pb-3 font-serif text-xs font-semibold uppercase tracking-[0.22em] text-gold">
-                Ringkasan Pesanan
+                {t.checkout.orderSummary}
               </h2>
 
               {/* 2) Area scroll + 3) footer tetap — lihat OrderSummaryContent */}
@@ -987,12 +1008,12 @@ export default function CheckoutPage() {
                 }
                 footerSlot={
                   <>
-                    {errorMessage && (
+                    {submitErrorText && (
                       <p
                         role="alert"
                         className="mt-5 rounded-sm border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm leading-relaxed text-cream/90"
                       >
-                        {errorMessage}
+                        {submitErrorText}
                       </p>
                     )}
 
@@ -1005,10 +1026,10 @@ export default function CheckoutPage() {
                     <p className="mt-4 flex items-center justify-center gap-3 text-[11px] text-cream/50">
                       <span className="flex items-center gap-1.5">
                         <Icon d={ICON.shield} className="text-gold" />
-                        Enkripsi 256-bit Aman
+                        {t.checkout.secureEncryption}
                       </span>
                       <span aria-hidden="true">•</span>
-                      <span>Garansi Keaslian 100%</span>
+                      <span>{t.checkout.authenticity}</span>
                     </p>
                   </>
                 }
@@ -1023,18 +1044,18 @@ export default function CheckoutPage() {
         ref={setMobileBar}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-cream/10 bg-ink/95 px-6 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur-md lg:hidden"
       >
-        {errorMessage && (
+        {submitErrorText && (
           <p
             role="alert"
             className="mb-3 rounded-sm border border-red-400/40 bg-red-400/10 px-3 py-2 text-xs leading-relaxed text-cream/90"
           >
-            {errorMessage}
+            {submitErrorText}
           </p>
         )}
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-cream/60">
-              Total
+              {t.checkout.total}
             </p>
             <p className="font-serif text-xl font-semibold tracking-wide text-gold">
               {formatRupiah(String(total))}
@@ -1049,7 +1070,7 @@ export default function CheckoutPage() {
             aria-haspopup="dialog"
             className="shrink-0 text-xs font-medium text-cream/80 underline-offset-4 transition-colors hover:text-gold hover:underline"
           >
-            Lihat ringkasan ({count} item){" "}
+            {t.checkout.viewSummary(t.common.items(count))}{" "}
             <span aria-hidden="true">▲</span>
           </button>
         </div>
@@ -1094,13 +1115,13 @@ export default function CheckoutPage() {
                   id={SHEET_TITLE_ID}
                   className="font-serif text-xs font-semibold uppercase tracking-[0.22em] text-gold"
                 >
-                  Ringkasan Pesanan
+                  {t.checkout.orderSummary}
                 </h2>
                 <button
                   ref={sheetCloseButtonRef}
                   type="button"
                   onClick={() => setSheetOpen(false)}
-                  aria-label="Tutup ringkasan"
+                  aria-label={t.checkout.closeSummary}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-cream/20 text-cream transition-colors hover:border-gold hover:text-gold"
                 >
                   <svg
@@ -1132,12 +1153,12 @@ export default function CheckoutPage() {
               <div className="shrink-0 border-t border-cream/10 px-6 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">
                 {/* Error backend juga di sini: kalau submit dari sheet gagal,
                     bar di bawah tertutup backdrop dan pesannya tak terlihat. */}
-                {errorMessage && (
+                {submitErrorText && (
                   <p
                     role="alert"
                     className="mb-3 rounded-sm border border-red-400/40 bg-red-400/10 px-3 py-2 text-xs leading-relaxed text-cream/90"
                   >
-                    {errorMessage}
+                    {submitErrorText}
                   </p>
                 )}
                 <SubmitButton disabled={submitDisabled} label={submitLabel} />
@@ -1186,6 +1207,7 @@ function OrderSummaryContent({
   insuranceSlot?: ReactNode;
   footerSlot?: ReactNode;
 }) {
+  const t = useT();
   const itemList = (
     <>
       <ul className="flex flex-col gap-4">
@@ -1238,8 +1260,7 @@ function OrderSummaryContent({
         <span aria-hidden="true" className="text-xs text-gold">
           ♦
         </span>
-        Setiap busana dikemas eksklusif dengan kotak premium, dust bag tahan
-        debu, dan sertifikat nomor seri autentik.
+        {t.checkout.packagingNote}
       </p>
     </>
   );
@@ -1247,14 +1268,14 @@ function OrderSummaryContent({
   const breakdown = (
     <dl className="mt-6 flex flex-col gap-3 border-t border-cream/10 pt-5 text-xs">
       <div className="flex justify-between text-cream/60">
-        <dt>Subtotal ({data.count} item)</dt>
+        <dt>{t.checkout.subtotal(t.common.items(data.count))}</dt>
         <dd className="font-medium text-cream">
           {formatRupiah(String(data.displaySubtotal))}
         </dd>
       </div>
       <div className="flex justify-between text-cream/60">
         <dt>
-          Biaya Pengiriman
+          {t.checkout.shippingCost}
           <span className="block text-[10px] text-gold/80">
             {data.selectedRate
               ? `${data.selectedRate.courier_name} ${data.selectedRate.service_name}`
@@ -1269,7 +1290,7 @@ function OrderSummaryContent({
       </div>
       {data.serviceFee > 0 && (
         <div className="flex justify-between text-cream/60">
-          <dt>Biaya layanan</dt>
+          <dt>{t.checkout.serviceFee}</dt>
           <dd className="font-medium text-cream">
             {formatRupiah(String(data.serviceFee))}
           </dd>
@@ -1277,7 +1298,7 @@ function OrderSummaryContent({
       )}
       {data.withInsurance && (
         <div className="flex justify-between text-cream/60">
-          <dt>Asuransi pengiriman</dt>
+          <dt>{t.checkout.insurance}</dt>
           <dd className="font-medium text-cream">
             {formatRupiah(String(data.insuranceFee))}
           </dd>
@@ -1292,7 +1313,7 @@ function OrderSummaryContent({
       className="mt-5 flex items-baseline justify-between border-t border-cream/10 pt-5"
     >
       <span className="text-xs font-medium uppercase tracking-[0.22em] text-cream/60">
-        Total Tagihan
+        {t.checkout.totalDue}
       </span>
       <span className="font-serif text-2xl font-semibold tracking-wide text-gold">
         {formatRupiah(String(data.total))}
@@ -1351,6 +1372,7 @@ function InsuranceOption({
   onChange: (checked: boolean) => void;
   className?: string;
 }) {
+  const t = useT();
   const hintId = `${idPrefix}-insurance-hint`;
   return (
     <div className={className}>
@@ -1370,7 +1392,7 @@ function InsuranceOption({
         />
         <span className="flex-1">
           <span className="flex justify-between gap-3 text-cream/80">
-            <span>Tambah asuransi pengiriman</span>
+            <span>{t.checkout.addInsurance}</span>
             {selectable && (
               <span className="font-medium text-cream">
                 {formatRupiah(String(selectedRate?.insurance_fee ?? 0))}
@@ -1382,10 +1404,10 @@ function InsuranceOption({
             className="mt-1 block text-[11px] leading-relaxed text-cream/50"
           >
             {!selectedRate
-              ? "Pilih layanan pengiriman untuk melihat biaya asuransi."
+              ? t.checkout.insuranceSelectService
               : !selectable
-                ? "Tidak tersedia untuk layanan ini"
-                : `Nilai pertanggungan ${formatRupiah(String(coverage))}. Ketentuan klaim mengikuti kebijakan kurir.`}
+                ? t.checkout.insuranceUnavailable
+                : t.checkout.insuranceCoverage(formatRupiah(String(coverage)))}
           </span>
         </span>
       </label>
@@ -1426,7 +1448,8 @@ function SubmitButton({
 
 type AreaResult =
   | { query: string; areas: ShippingArea[]; error: null }
-  | { query: string; areas: null; error: string };
+  // Error mentah — teks dipilih saat render (ikut ganti bahasa).
+  | { query: string; areas: null; error: { cause: unknown } };
 
 /**
  * Autocomplete area tujuan (pola ARIA combobox + listbox).
@@ -1445,6 +1468,7 @@ function AreaCombobox({
   onChange: (area: ShippingArea | null) => void;
   error?: string;
 }) {
+  const t = useT();
   const [query, setQuery] = useState(selected?.label ?? "");
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -1467,7 +1491,7 @@ function AreaCombobox({
           setResult({
             query: term,
             areas: null,
-            error: err instanceof Error ? err.message : "Gagal mencari area.",
+            error: { cause: err },
           });
         });
     }, AREA_DEBOUNCE_MS);
@@ -1482,7 +1506,7 @@ function AreaCombobox({
   // terpisah): hasil untuk term lain = masih memuat / menunggu debounce.
   let status: "idle" | "loading" | "error" | "empty" | "success" = "idle";
   let areas: ShippingArea[] = [];
-  let error: string | null = null;
+  let error: { cause: unknown } | null = null;
 
   if (shouldSearch) {
     if (!result || result.query !== term) {
@@ -1543,11 +1567,11 @@ function AreaCombobox({
 
   let hint: string | null = null;
   if (selected?.postal_code) {
-    hint = `Kode pos ${selected.postal_code}`;
+    hint = t.checkout.areaPostalCode(selected.postal_code);
   } else if (!selected && term.length > 0 && term.length < AREA_MIN_CHARS) {
-    hint = `Ketik minimal ${AREA_MIN_CHARS} huruf untuk mencari.`;
+    hint = t.checkout.areaMinChars(AREA_MIN_CHARS);
   } else if (!selected && shouldSearch && !showPanel) {
-    hint = "Pilih salah satu area dari daftar.";
+    hint = t.checkout.areaChoose;
   }
 
   const fieldErrorId = "area-error";
@@ -1562,7 +1586,7 @@ function AreaCombobox({
         htmlFor="area"
         className="text-xs font-medium uppercase tracking-wider text-cream/80"
       >
-        Area Tujuan
+        {t.checkout.area}
       </label>
       <div className="relative">
         <input
@@ -1580,7 +1604,7 @@ function AreaCombobox({
           aria-describedby={describedBy}
           aria-invalid={fieldError ? true : undefined}
           value={query}
-          placeholder="Ketik kecamatan, kota, atau kode pos"
+          placeholder={t.checkout.areaPlaceholder}
           onChange={(e) => {
             setQuery(e.target.value);
             setActiveIndex(-1);
@@ -1600,17 +1624,17 @@ function AreaCombobox({
           <div className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-sm border border-cream/20 bg-ink-soft shadow-lg">
             {status === "loading" && (
               <p role="status" className="px-4 py-3 text-sm text-cream/50">
-                Mencari area…
+                {t.checkout.areaSearching}
               </p>
             )}
             {status === "empty" && (
               <p role="status" className="px-4 py-3 text-sm text-cream/50">
-                Area tidak ditemukan. Coba kata kunci lain.
+                {t.checkout.areaNotFound}
               </p>
             )}
             {status === "error" && (
               <p role="alert" className="px-4 py-3 text-sm text-red-300">
-                {error}
+                {error && shippingErrorText(error.cause, t, "areas")}
               </p>
             )}
           </div>
@@ -1620,7 +1644,7 @@ function AreaCombobox({
         <ul
           id={listboxId}
           role="listbox"
-          aria-label="Hasil pencarian area"
+          aria-label={t.checkout.areaResultsLabel}
           className={[
             "absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-sm border border-cream/20 bg-ink-soft py-1 shadow-lg",
             showListbox ? "" : "hidden",
@@ -1690,13 +1714,41 @@ function parseEtdDays(etd: string | null): { min: number; max: number } | null {
   return { min: Math.min(a, b), max: Math.max(a, b) };
 }
 
-/** "1 - 2 days" → "1–2 hari"; "1 - 1 days" / "1 days" → "1 hari". */
-function formatEtd(etd: string | null): string {
+/**
+ * "1 - 2 days" → "1–2 hari" / "1–2 days"; "1 days" → "1 hari" / "1 day".
+ * Format yang tidak dikenali ditampilkan mentah apa adanya (dari Biteship).
+ */
+function formatEtd(etd: string | null, t: Dictionary): string {
   const days = parseEtdDays(etd);
-  if (!days) return etd ?? "Estimasi tidak tersedia";
-  return days.min === days.max
-    ? `${days.min} hari`
-    : `${days.min}–${days.max} hari`;
+  if (!days) return etd ?? t.common.etdUnavailable;
+  return t.common.etdDays(days.min, days.max);
+}
+
+/**
+ * Teks error ongkir / cari area untuk bahasa aktif. Pesan backend
+ * (`serverMessage`) tampil apa adanya; selain itu teks pengganti dari
+ * dictionary. Error non-HTTP (mis. jaringan putus) → teks generik.
+ */
+function shippingErrorText(
+  cause: unknown,
+  t: Dictionary,
+  kind: "areas" | "rates",
+): string {
+  const failed =
+    kind === "areas" ? t.checkout.errors.areaSearchFailed : t.checkout.errors.ratesFailed;
+  if (cause instanceof ShippingError) {
+    if (cause.throttled) return t.checkout.errors.tooManyRequests;
+    return cause.serverMessage ?? failed(cause.status);
+  }
+  return failed();
+}
+
+/** Teks error submit order untuk bahasa aktif (lihat shippingErrorText). */
+function orderErrorText(cause: unknown, t: Dictionary): string {
+  if (cause instanceof OrderError) {
+    return cause.serverMessage ?? t.checkout.errors.orderFailed(cause.status);
+  }
+  return t.checkout.errors.generic;
 }
 
 /**

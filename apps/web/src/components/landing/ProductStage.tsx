@@ -18,6 +18,7 @@ import { Draggable } from "gsap/Draggable";
 import { InertiaPlugin } from "gsap/InertiaPlugin";
 import type { HomeProduct } from "@/lib/api";
 import StagePurchasePanel from "@/components/landing/StagePurchasePanel";
+import { useT } from "@/i18n/LocaleProvider";
 import {
   DRAG_PX_PER_PRODUCT_RATIO,
   FRONT_CENTER_FROM_TOP_RATIO,
@@ -165,6 +166,7 @@ export default function ProductStage({
   products: HomeProduct[];
   footer?: ReactNode;
 }) {
+  const t = useT();
   const count = products.length;
   const isRing = count > 1;
   const config = useMemo(() => ringConfig(count), [count]);
@@ -424,7 +426,7 @@ export default function ProductStage({
       <div
         role="region"
         aria-roledescription="carousel"
-        aria-label="Koleksi pilihan"
+        aria-label={t.home.stageLabel}
         tabIndex={0}
         onKeyDown={handleKeyDown}
         // select-none di seluruh kolom: klik cepat berulang di node (untuk
@@ -538,12 +540,13 @@ function StageArrow({
   direction: "prev" | "next";
   onClick: () => void;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={
-        direction === "prev" ? "Produk sebelumnya" : "Produk berikutnya"
+        direction === "prev" ? t.home.previousProduct : t.home.nextProduct
       }
       className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink/20 text-ink transition-colors hover:border-gold-dark hover:text-gold-dark"
     >

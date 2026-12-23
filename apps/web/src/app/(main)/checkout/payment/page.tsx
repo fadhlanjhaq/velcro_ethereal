@@ -33,8 +33,12 @@ import Script from "next/script";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatRupiah } from "@/lib/api";
 import { useCart } from "@/context/CartContext";
+import { useLocale, useT } from "@/i18n/LocaleProvider";
+import type { Locale } from "@/i18n/config";
 
-interface SnapCallbacks {
+/** Opsi snap.pay: callback + `language` popup ("id" | "en", default Midtrans "id"). */
+interface SnapOptions {
+  language?: Locale;
   onSuccess?: (result: unknown) => void;
   onPending?: (result: unknown) => void;
   onError?: (result: unknown) => void;
@@ -43,7 +47,7 @@ interface SnapCallbacks {
 
 declare global {
   interface Window {
-    snap?: { pay: (token: string, callbacks?: SnapCallbacks) => void };
+    snap?: { pay: (token: string, options?: SnapOptions) => void };
   }
 }
 
@@ -55,6 +59,9 @@ const SNAP_SRC =
 const CLIENT_KEY = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
 
 type Phase = "loading" | "open" | "closed" | "error";
+
+/** Jenis error yang disimpan di state (teks dipilih saat render → ikut bahasa). */
+type PaymentErrorKey = "paymentFailed" | "scriptFailed";
 
 /**
  * "paid" hanya kalau Snap melaporkan settlement / capture; selain itu pending.
@@ -72,6 +79,15 @@ function PaymentContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { subtotal } = useCart();
+  const t = useT();
+  const locale = useLocale();
+  // Bahasa popup Snap dibaca lewat ref, BUKAN dependency `pay`: kalau `pay`
+  // berubah saat bahasa diganti, effect buka-otomatis ikut jalan ulang.
+  // Popup yang SUDAH terbuka tidak ikut berganti bahasa.
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
 
   const order = params.get("order") ?? "";
   const token = params.get("token") ?? "";
@@ -88,7 +104,7 @@ function PaymentContent() {
 
   const [snapReady, setSnapReady] = useState(false);
   const [phase, setPhase] = useState<Phase>("loading");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<PaymentErrorKey | null>(null);
   // Token yang SUDAH dibuka otomatis di pemasangan ini. Per token (bukan
   // boolean) supaya popup terbuka otomatis tepat sekali per kunjungan, termasuk
   // kalau hanya query `token` yang berganti tanpa komponen dipasang ulang.
@@ -97,7 +113,7 @@ function PaymentContent() {
   const pay = useCallback(() => {
     if (!window.snap || !token) return;
 
-    setErrorMessage(null);
+    setErrorKey(null);
     setPhase("open");
 
     const goToResult = (status: "paid" | "pending") => {
@@ -110,12 +126,13 @@ function PaymentContent() {
     };
 
     window.snap.pay(token, {
+      language: localeRef.current,
       onSuccess: (result) => goToResult(snapResultStatus(result)),
       // onPending selalu pending, apa pun isi result-nya.
       onPending: () => goToResult("pending"),
       onError: () => {
         setPhase("error");
-        setErrorMessage("Pembayaran gagal diproses.");
+        setErrorKey("paymentFailed");
       },
       onClose: () => setPhase("closed"),
     });
@@ -133,16 +150,16 @@ function PaymentContent() {
     return (
       <div className="mx-auto max-w-2xl">
         <h1 className="font-serif text-4xl font-light sm:text-6xl">
-          Pembayaran
+          {t.payment.title}
         </h1>
         <p className="mt-8 text-cream/70">
-          Sesi pembayaran tidak ditemukan. Mulai lagi dari halaman checkout.
+          {t.payment.noSession}
         </p>
         <Link
           href="/checkout"
           className="mt-6 inline-flex rounded-full border border-gold px-8 py-3 text-sm font-medium uppercase tracking-[0.2em] text-cream transition-colors hover:bg-gold hover:text-ink"
         >
-          Ke Checkout
+          {t.payment.toCheckout}
         </Link>
       </div>
     );
@@ -152,11 +169,10 @@ function PaymentContent() {
     return (
       <div className="mx-auto max-w-2xl">
         <h1 className="font-serif text-4xl font-light sm:text-6xl">
-          Pembayaran
+          {t.payment.title}
         </h1>
         <p className="mt-8 rounded-sm border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm leading-relaxed text-cream/90">
-          Konfigurasi pembayaran belum lengkap: NEXT_PUBLIC_MIDTRANS_CLIENT_KEY
-          belum di-set. Hubungi admin.
+          {t.payment.configMissing("NEXT_PUBLIC_MIDTRANS_CLIENT_KEY")}
         </p>
       </div>
     );
@@ -171,25 +187,25 @@ function PaymentContent() {
         onReady={() => setSnapReady(true)}
         onError={() => {
           setPhase("error");
-          setErrorMessage(
-            "Gagal memuat modul pembayaran. Periksa koneksi lalu coba lagi.",
-          );
+          setErrorKey("scriptFailed");
         }}
       />
 
-      <h1 className="font-serif text-4xl font-light sm:text-6xl">Pembayaran</h1>
+      <h1 className="font-serif text-4xl font-light sm:text-6xl">
+        {t.payment.title}
+      </h1>
 
       <div className="mt-8 rounded-sm border border-cream/10 bg-ink-soft px-6 py-5">
         <div className="flex items-baseline justify-between">
           <span className="text-xs uppercase tracking-[0.3em] text-cream/50">
-            Nomor Order
+            {t.common.orderNumber}
           </span>
           <span className="font-serif text-lg font-medium tabular-nums text-gold">
             {order || "—"}
           </span>
         </div>
         <div className="mt-4 flex items-baseline justify-between border-t border-cream/10 pt-4">
-          <span className="text-sm text-cream/70">Total tagihan</span>
+          <span className="text-sm text-cream/70">{t.payment.totalDue}</span>
           <span className="font-serif text-2xl font-medium text-gold">
             {formatRupiah(String(displayTotal))}
           </span>
@@ -197,21 +213,20 @@ function PaymentContent() {
       </div>
 
       {phase === "loading" && (
-        <p className="mt-6 text-sm text-cream/70">Menyiapkan pembayaran…</p>
+        <p className="mt-6 text-sm text-cream/70">{t.payment.preparing}</p>
       )}
 
       {phase === "open" && (
         <div className="mt-6">
           <p className="text-sm text-cream/70">
-            Jendela pembayaran Midtrans sedang terbuka. Selesaikan pembayaran di
-            sana.
+            {t.payment.windowOpen}
           </p>
           <button
             type="button"
             onClick={pay}
             className="mt-4 text-xs uppercase tracking-[0.2em] text-cream/50 transition-colors hover:text-gold"
           >
-            Jendela tidak muncul? Buka lagi
+            {t.payment.reopenPrompt}
           </button>
         </div>
       )}
@@ -219,7 +234,7 @@ function PaymentContent() {
       {phase === "closed" && (
         <div className="mt-6">
           <p className="rounded-sm border border-gold/25 bg-gold/5 px-4 py-3 text-sm leading-relaxed text-cream/80">
-            Pembayaran belum selesai.
+            {t.payment.notCompleted}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <button
@@ -227,13 +242,13 @@ function PaymentContent() {
               onClick={pay}
               className="rounded-full bg-gold px-8 py-3.5 text-sm font-medium uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold-dark"
             >
-              Buka lagi
+              {t.payment.reopen}
             </button>
             <Link
               href="/cart"
               className="text-xs uppercase tracking-[0.2em] text-cream/50 transition-colors hover:text-gold"
             >
-              ← Kembali ke keranjang
+              {t.payment.backToCart}
             </Link>
           </div>
         </div>
@@ -245,7 +260,7 @@ function PaymentContent() {
             role="alert"
             className="rounded-sm border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm leading-relaxed text-cream/90"
           >
-            {errorMessage ?? "Terjadi kesalahan pada pembayaran."}
+            {errorKey ? t.payment.errors[errorKey] : t.payment.errors.generic}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <button
@@ -253,13 +268,13 @@ function PaymentContent() {
               onClick={pay}
               className="rounded-full bg-gold px-8 py-3.5 text-sm font-medium uppercase tracking-[0.2em] text-ink transition-colors hover:bg-gold-dark"
             >
-              Coba lagi
+              {t.common.tryAgain}
             </button>
             <Link
               href="/cart"
               className="text-xs uppercase tracking-[0.2em] text-cream/50 transition-colors hover:text-gold"
             >
-              ← Kembali ke keranjang
+              {t.payment.backToCart}
             </Link>
           </div>
         </div>

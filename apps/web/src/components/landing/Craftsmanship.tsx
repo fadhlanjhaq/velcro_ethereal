@@ -6,6 +6,7 @@ import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { CraftsmanshipContent } from "@/lib/api";
+import { useT } from "@/i18n/LocaleProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -21,6 +22,7 @@ export default function Craftsmanship({
 }: {
   content: CraftsmanshipContent;
 }) {
+  const t = useT();
   const root = useRef<HTMLElement>(null);
   const [moodImage, textureImage] = content.images;
 
@@ -83,7 +85,7 @@ export default function Craftsmanship({
             {moodImage?.url && (
               <Image
                 src={moodImage.url}
-                alt="Suasana koleksi Velcro Ethereal"
+                alt={t.home.craftMoodAlt}
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"
@@ -130,7 +132,7 @@ export default function Craftsmanship({
               {textureImage?.url && (
                 <Image
                   src={textureImage.url}
-                  alt="Detail tekstur rajut"
+                  alt={t.home.craftTextureAlt}
                   fill
                   sizes="(max-width: 1024px) 100vw, 24rem"
                   className="object-cover"

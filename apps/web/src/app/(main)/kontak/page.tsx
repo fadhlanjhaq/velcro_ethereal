@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import type { IconType } from "react-icons";
 import { SiInstagram, SiShopee, SiTiktok, SiWhatsapp } from "react-icons/si";
 import { buildWhatsAppUrl, getSiteContent } from "@/lib/api";
+import { getT } from "@/i18n/get-locale";
 
-export const metadata: Metadata = {
-  title: "Velcro Ethereal — Kontak",
-  description:
-    "Hubungi Velcro Ethereal — WhatsApp, email, dan kanal resmi lainnya.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t.meta.contactTitle,
+    description: t.meta.contactDescription,
+  };
+}
 
 /**
  * Halaman ini bergantung penuh pada getSiteContent(), yang memakai
@@ -45,7 +48,7 @@ const labelClass =
   "font-jost text-xs font-medium uppercase tracking-[0.3em] text-gold";
 
 export default async function KontakPage() {
-  const { contact } = await getSiteContent();
+  const [{ contact }, t] = await Promise.all([getSiteContent(), getT()]);
 
   const whatsappUrl = buildWhatsAppUrl(
     contact.whatsapp_number,
@@ -58,13 +61,12 @@ export default async function KontakPage() {
     <main className="flex-1 bg-ink px-6 py-28 text-cream sm:py-36">
       <div className="mx-auto max-w-6xl">
         <header className="max-w-2xl">
-          <p className={`mb-6 ${labelClass}`}>Kontak</p>
+          <p className={`mb-6 ${labelClass}`}>{t.contact.eyebrow}</p>
           <h1 className="font-serif text-5xl font-light italic leading-tight sm:text-7xl">
-            Mari berbincang.
+            {t.contact.heading}
           </h1>
           <p className="mt-6 text-base leading-relaxed text-cream/70">
-            Pertanyaan seputar koleksi, pemesanan khusus, atau kolaborasi — kami
-            senang mendengarnya.
+            {t.contact.intro}
           </p>
         </header>
 
@@ -73,7 +75,7 @@ export default async function KontakPage() {
           <div className="flex flex-col gap-10">
             {contact.address && (
               <section>
-                <h2 className={labelClass}>Alamat</h2>
+                <h2 className={labelClass}>{t.contact.address}</h2>
                 <p className="mt-4 whitespace-pre-line text-base leading-relaxed text-cream/70">
                   {contact.address}
                 </p>
@@ -84,7 +86,7 @@ export default async function KontakPage() {
                     rel="noopener noreferrer"
                     className="mt-4 inline-flex w-fit items-center gap-2 text-sm text-cream/70 transition-colors hover:text-gold"
                   >
-                    Lihat di Google Maps
+                    {t.contact.viewMap}
                     <span aria-hidden="true">→</span>
                   </a>
                 )}
@@ -93,7 +95,7 @@ export default async function KontakPage() {
 
             {contact.email && (
               <section>
-                <h2 className={labelClass}>Email</h2>
+                <h2 className={labelClass}>{t.contact.email}</h2>
                 <a
                   href={`mailto:${contact.email}`}
                   className="mt-4 inline-block text-base leading-relaxed text-cream/70 transition-colors hover:text-gold"
@@ -105,7 +107,7 @@ export default async function KontakPage() {
 
             {contact.phone && (
               <section>
-                <h2 className={labelClass}>Telepon</h2>
+                <h2 className={labelClass}>{t.contact.phone}</h2>
                 <a
                   href={`tel:${contact.phone.replace(/\s/g, "")}`}
                   className="mt-4 inline-block text-base leading-relaxed text-cream/70 transition-colors hover:text-gold"
@@ -123,7 +125,7 @@ export default async function KontakPage() {
                 className="inline-flex w-fit items-center gap-3 rounded-full border border-gold px-9 py-4 text-sm font-medium uppercase tracking-[0.2em] text-cream transition-colors duration-300 hover:bg-gold hover:text-ink"
               >
                 <SiWhatsapp className="text-lg" aria-hidden="true" />
-                Chat via WhatsApp
+                {t.contact.chatWhatsapp}
               </a>
             )}
           </div>
@@ -131,7 +133,7 @@ export default async function KontakPage() {
           {/* Kolom kanan — kanal resmi */}
           {socialLinks.length > 0 && (
             <div>
-              <h2 className={labelClass}>Kanal Resmi</h2>
+              <h2 className={labelClass}>{t.contact.channels}</h2>
               <ul className="mt-6 flex flex-col gap-3">
                 {socialLinks.map((link, index) => {
                   const Icon = link.platform

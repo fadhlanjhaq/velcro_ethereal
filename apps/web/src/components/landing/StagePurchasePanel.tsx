@@ -23,6 +23,7 @@ import { useRouter } from "next/navigation";
 import { formatRupiah, type HomeProduct } from "@/lib/api";
 import { useCart, type CartItem } from "@/context/CartContext";
 import { SHOP_CLOSED_PATH, SHOP_OPEN } from "@/lib/shop-status";
+import { useT } from "@/i18n/LocaleProvider";
 
 /** Lama pesan "✓ Ditambahkan" tampil (ms). */
 const ADDED_FEEDBACK_MS = 2500;
@@ -49,6 +50,7 @@ export default function StagePurchasePanel({
 }
 
 function ProductPicker({ product }: { product: HomeProduct }) {
+  const t = useT();
   const { addItem } = useCart();
   const { variants } = product;
 
@@ -120,7 +122,7 @@ function ProductPicker({ product }: { product: HomeProduct }) {
           {variants.length > 0 && (
             <div className="mt-8">
               <p className="text-xs font-medium uppercase tracking-[0.3em] text-ink/60">
-                Ukuran
+                {t.purchase.size}
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 {variants.map((variant) => {
@@ -141,7 +143,11 @@ function ProductPicker({ product }: { product: HomeProduct }) {
                             ? "border-gold-dark bg-gold-dark text-cream"
                             : "border-ink/25 text-ink hover:border-gold-dark",
                       ].join(" ")}
-                      title={soldOut ? "Stok habis" : `Stok: ${variant.stock}`}
+                      title={
+                        soldOut
+                          ? t.purchase.soldOutTitle
+                          : t.purchase.stockTitle(variant.stock)
+                      }
                     >
                       {variant.size}
                     </button>
@@ -150,7 +156,7 @@ function ProductPicker({ product }: { product: HomeProduct }) {
               </div>
               {allOutOfStock && (
                 <p className="mt-3 text-sm text-ink/50">
-                  Semua ukuran sedang habis.
+                  {t.purchase.allSizesSoldOut}
                 </p>
               )}
             </div>
@@ -170,17 +176,17 @@ function ProductPicker({ product }: { product: HomeProduct }) {
                     : "bg-ink text-cream hover:bg-gold-dark",
               ].join(" ")}
             >
-              {allOutOfStock ? "Stok Habis" : "Tambah"}
+              {allOutOfStock ? t.purchase.soldOut : t.purchase.add}
             </button>
 
             <p role="status" className="text-sm font-medium text-gold-dark">
-              {added ? "✓ Ditambahkan" : ""}
+              {added ? t.purchase.added : ""}
             </p>
           </div>
 
           {!selectedVariant && !allOutOfStock && (
             <p className="mt-3 text-xs text-ink/50">
-              Pilih ukuran terlebih dahulu.
+              {t.purchase.selectSizeFirst}
             </p>
           )}
 
@@ -189,7 +195,7 @@ function ProductPicker({ product }: { product: HomeProduct }) {
               href={`/shop/${product.slug}`}
               className="text-sm text-ink/70 underline decoration-ink/20 underline-offset-4 transition-colors hover:text-gold-dark"
             >
-              Lihat detail produk →
+              {t.purchase.viewDetails}
             </Link>
           </p>
         </>
@@ -198,7 +204,7 @@ function ProductPicker({ product }: { product: HomeProduct }) {
           href={SHOP_CLOSED_PATH}
           className="mt-8 inline-flex rounded-full bg-ink px-9 py-4 text-sm font-medium uppercase tracking-[0.2em] text-cream transition-colors hover:bg-gold-dark"
         >
-          Lihat Produk
+          {t.purchase.viewProduct}
         </Link>
       )}
     </div>
@@ -206,6 +212,7 @@ function ProductPicker({ product }: { product: HomeProduct }) {
 }
 
 function CartSelection() {
+  const t = useT();
   const router = useRouter();
   const { items, count, subtotal, removeItem } = useCart();
   const [expanded, setExpanded] = useState(false);
@@ -222,12 +229,12 @@ function CartSelection() {
   return (
     <div className="mt-10 border-t border-ink/10 pt-8 lg:[@media(min-height:720px)]:mt-6 lg:[@media(min-height:720px)]:flex lg:[@media(min-height:720px)]:min-h-0 lg:[@media(min-height:720px)]:flex-col lg:[@media(min-height:720px)]:pt-5">
       <p className="shrink-0 font-jost text-xs font-medium uppercase tracking-[0.3em] text-ink/60">
-        Pilihanmu
+        {t.home.selectionHeading}
       </p>
 
       {items.length === 0 ? (
         <p className="mt-4 shrink-0 text-sm text-ink/50">
-          Belum ada pilihan. Pilih ukuran lalu tekan Tambah.
+          {t.home.selectionEmpty}
         </p>
       ) : (
         <>
@@ -260,7 +267,7 @@ function CartSelection() {
                 <button
                   type="button"
                   onClick={() => removeItem(item.sku)}
-                  aria-label={`Hapus ${item.name} ukuran ${item.size}`}
+                  aria-label={t.home.removeItem(item.name, item.size)}
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink/40 transition-colors hover:bg-ink/5 hover:text-ink"
                 >
                   <svg
@@ -287,13 +294,13 @@ function CartSelection() {
               aria-expanded={expanded}
               className="mt-3 text-xs font-medium uppercase tracking-[0.2em] text-gold-dark underline-offset-4 hover:underline lg:hidden"
             >
-              {expanded ? "Sembunyikan" : `+${hiddenOnMobile} lainnya`}
+              {expanded ? t.home.showLess : t.home.moreItems(hiddenOnMobile)}
             </button>
           )}
 
           <div className="mt-6 flex shrink-0 items-baseline justify-between border-t border-ink/10 pt-4">
             <span className="text-xs font-medium uppercase tracking-[0.3em] text-ink/60">
-              Subtotal
+              {t.home.subtotal}
             </span>
             <span className="font-serif text-xl font-medium">
               {formatRupiah(String(subtotal))}
@@ -314,7 +321,7 @@ function CartSelection() {
             : "bg-gold text-ink hover:bg-gold-dark hover:text-cream",
         ].join(" ")}
       >
-        Checkout ({count})
+        {t.home.checkout(count)}
       </button>
     </div>
   );

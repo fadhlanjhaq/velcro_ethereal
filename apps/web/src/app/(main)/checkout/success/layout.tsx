@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { getT } from "@/i18n/get-locale";
 
-export const metadata: Metadata = {
-  title: "Velcro Ethereal — Order Confirmed",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t.meta.successTitle };
+}
 
 /**
  * success/page.tsx adalah Client Component ("use client", pakai useCart

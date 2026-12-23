@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { StorefrontCategory } from "@/lib/api";
+import { useT } from "@/i18n/LocaleProvider";
 
 const pillBase =
   "font-jost shrink-0 whitespace-nowrap rounded-full border px-5 py-2 text-xs font-medium uppercase tracking-[0.2em] transition-colors";
@@ -30,6 +31,7 @@ export default function CategoryFilter({
   categories: StorefrontCategory[];
   activeSlug: string | null;
 }) {
+  const t = useT();
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export default function CategoryFilter({
   }, [activeSlug]);
 
   const items = [
-    { key: "all", label: "Semua", href: "/shop", active: activeSlug === null },
+    { key: "all", label: t.shop.filterAll, href: "/shop", active: activeSlug === null },
     ...categories.map((category) => ({
       key: String(category.id),
       label: category.name,
@@ -53,7 +55,7 @@ export default function CategoryFilter({
   ];
 
   return (
-    <nav aria-label="Filter kategori" className="mt-12">
+    <nav aria-label={t.shop.filterLabel} className="mt-12">
       <div
         ref={listRef}
         className="relative -mx-6 flex gap-3 overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"

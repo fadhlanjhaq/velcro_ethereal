@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Cormorant_Garamond, Jost } from "next/font/google";
 import "./globals.css";
-import { getLocale } from "@/i18n/get-locale";
+import { getLocale, getT } from "@/i18n/get-locale";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 
 // Body: sans netral (pengganti Calibri yang diminta brief — bukan web font).
@@ -30,11 +30,13 @@ const jost = Jost({
   weight: ["300", "400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: "Velcro Ethereal",
-  description:
-    "Velcro Ethereal — koleksi jaket heritage dengan bordir artisanal. Warisan yang dirancang untuk abadi.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: "Velcro Ethereal",
+    description: t.meta.siteDescription,
+  };
+}
 
 /**
  * Root layout minimal — hanya <html>/<body>, font, dan token global.
