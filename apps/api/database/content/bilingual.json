@@ -1,0 +1,182 @@
+{
+    "products": [
+        {
+            "slug": "aureus-peacock-jacket",
+            "old_story": "The quietness of black holds a luxury that never needs to speak loudly.",
+            "story": "Keheningan warna hitam menyimpan kemewahan yang tak perlu bersuara lantang.",
+            "story_en": "The quietness of black holds a luxury that never needs to speak loudly."
+        },
+        {
+            "slug": "aurelia-knotwork-jacket",
+            "old_story": "The Knot Jacket features a blend of life-affirming green, bold black, and touches of gold that radiate luxury.",
+            "story": "Cokelat hangat berpadu krem lembut, disatukan simpul yang berbicara lirih tentang ikatan yang abadi.",
+            "story_en": "Warm brown meets soft cream, tied together by knotwork that speaks quietly of lasting bonds."
+        },
+        {
+            "slug": "seafarer-wafe-knit",
+            "old_story": "Whether you're dressing for a casual gathering or an elevated occasion, this piece naturally commands attention.",
+            "story": "Dari kumpul santai hingga acara istimewa, busana ini mencuri perhatian dengan sendirinya.",
+            "story_en": "Whether you're dressing for a casual gathering or an elevated occasion, this piece naturally commands attention."
+        },
+        {
+            "slug": "wabash-archduke-indigo",
+            "old_story": "Combining classic heritage patterns with high-precision stitching, the result is a masterpiece that is not only strong but also full of character. Invest in the best, wear the history.",
+            "story": "Perpaduan motif heritage klasik dan jahitan berpresisi tinggi melahirkan mahakarya yang tak hanya kuat, tetapi juga penuh karakter. Berinvestasilah pada yang terbaik, kenakan sejarahnya.",
+            "story_en": "Combining classic heritage patterns with high-precision stitching, the result is a masterpiece that is not only strong but also full of character. Invest in the best, wear the history."
+        },
+        {
+            "slug": "sashiko-fatigue-pants-brown",
+            "old_story": "When high-end denim meets heritage art. Perfectly tailored for a clean, standout look.",
+            "story": "Saat twill berkualitas bertemu seni warisan. Dijahit pas untuk tampilan yang rapi dan menonjol.",
+            "story_en": "When premium twill meets heritage art. Perfectly tailored for a clean, standout look."
+        },
+        {
+            "slug": "sashiko-fatigue-pants-army",
+            "old_story": "When high-end denim meets heritage art. Perfectly tailored for a clean, standout look.",
+            "story": "Saat twill berkualitas bertemu seni warisan. Dijahit pas untuk tampilan yang rapi dan menonjol.",
+            "story_en": "When premium twill meets heritage art. Perfectly tailored for a clean, standout look."
+        },
+        {
+            "slug": "atelier-ethereal-sandals",
+            "old_story": "Precision-engineered using top-quality materials, they offer uncompromising durability and style.",
+            "story": "Dirancang presisi dari material terbaik, menghadirkan ketahanan dan gaya tanpa kompromi.",
+            "story_en": "Precision-engineered using top-quality materials, they offer uncompromising durability and style."
+        },
+        {
+            "slug": "sashiko-chore-jacket",
+            "old_story": "A jacket should never be defined by who wears it.\nt should define how they feel.",
+            "story": "Sebuah jaket tak seharusnya ditentukan oleh siapa pemakainya.\nJaketlah yang menentukan apa yang mereka rasakan.",
+            "story_en": "A jacket should never be defined by who wears it.\nIt should define how they feel."
+        },
+        {
+            "slug": "verdant-knotwork-corduroy-forest-green",
+            "old_story": "Woven into every stitch is a philosophy : an enduring connection to a life of constant growth.",
+            "story": "Di setiap jahitan tertanam sebuah filosofi: ikatan abadi dengan kehidupan yang terus bertumbuh.",
+            "story_en": "Woven into every stitch is a philosophy: an enduring connection to a life of constant growth."
+        },
+        {
+            "slug": "silent-monarch-work-jacket",
+            "old_story": "We believe great outerwear isn't just about looks it’s about durability and character, too.",
+            "story": "Kami percaya outerwear yang hebat bukan sekadar soal penampilan, tetapi juga ketahanan dan karakter.",
+            "story_en": "We believe great outerwear isn't just about looks—it's about durability and character, too."
+        },
+        {
+            "slug": "cervus-grove-jacket",
+            "old_story": "Luxury isn't created by chance—it's crafted with purpose.",
+            "story": "Kemewahan tidak tercipta secara kebetulan, melainkan ditempa dengan tujuan.",
+            "story_en": "Luxury isn't created by chance—it's crafted with purpose."
+        },
+        {
+            "slug": "silent-caravan-longsleve",
+            "old_story": "Behind a strip of Velcro lies a deliberate, unhurried process.",
+            "story": "Di balik sehelai Velcro, ada proses yang disengaja dan tidak terburu-buru.",
+            "story_en": "Behind a strip of Velcro lies a deliberate, unhurried process."
+        }
+    ],
+    "site_contents": [
+        {
+            "section": "brand_story",
+            "key": "eyebrow",
+            "id": "Filosofi",
+            "en": "Philosophy"
+        },
+        {
+            "section": "brand_story",
+            "key": "heading",
+            "id": "Tiga prinsip yang menjahit setiap helai.",
+            "en": "Three principles stitched into every piece."
+        },
+        {
+            "section": "craftsmanship",
+            "key": "heading",
+            "id": "Ditenun perlahan, dijahit untuk bertahan.",
+            "en": "Woven slowly, stitched to last."
+        },
+        {
+            "section": "craftsmanship",
+            "key": "body",
+            "id": "Setiap potong melewati tangan pengrajin — dari benang yang dipilih, simpul yang diikat, hingga bordir yang menutup cerita. Bukan produksi massal, melainkan waktu yang dijahitkan ke dalam kain.",
+            "en": "Every piece passes through the hands of artisans, from the chosen thread and the tied knot to the embroidery that completes the story. Not mass production, but time stitched into fabric."
+        },
+        {
+            "section": "closing_cta",
+            "key": "heading",
+            "id": "Kenakan warisan yang dirancang untuk abadi.",
+            "en": "Wear a heritage designed to endure."
+        },
+        {
+            "section": "closing_cta",
+            "key": "secondary_line",
+            "id": "Jumlah terbatas per motif. Setiap potong bernomor, tak terulang.",
+            "en": "Limited quantities for each motif. Every piece is numbered, never repeated."
+        },
+        {
+            "section": "closing_cta",
+            "key": "cta_label",
+            "id": "Jelajahi Koleksi",
+            "en": "Explore the Collection"
+        },
+        {
+            "section": "contact",
+            "key": "whatsapp_message",
+            "id": "Halo, saya tertarik dengan produk Velcro Ethereal",
+            "en": "Hello, I'm interested in Velcro Ethereal products."
+        }
+    ],
+    "site_content_items": [
+        {
+            "section": "brand_story",
+            "group_key": "pillars",
+            "match_key": "title",
+            "match_value": "Heritage",
+            "field": "body",
+            "id": "Setiap simpul bordir membawa cerita — motif yang diwariskan turun-temurun, bukan sekadar hiasan permukaan.",
+            "en": "Every embroidered knot carries a story: motifs passed down through generations, never mere surface decoration."
+        },
+        {
+            "section": "brand_story",
+            "group_key": "pillars",
+            "match_key": "title",
+            "match_value": "Artisan",
+            "field": "body",
+            "id": "Dikerjakan dengan tangan oleh para pengrajin. Waktu dan ketelitian, bukan mesin, yang menentukan mutunya.",
+            "en": "Crafted by hand by skilled artisans. Time and care, not machines, determine its quality."
+        },
+        {
+            "section": "brand_story",
+            "group_key": "pillars",
+            "match_key": "title",
+            "match_value": "Eternal",
+            "field": "body",
+            "id": "Dibuat untuk melampaui tren. Pakaian yang menua dengan anggun dan tetap relevan lintas musim.",
+            "en": "Made to outlast trends. Garments that age gracefully and stay relevant season after season."
+        },
+        {
+            "section": "contact",
+            "group_key": "social_links",
+            "match_key": "platform",
+            "match_value": "whatsapp",
+            "field": "label",
+            "id": "Hubungi via WhatsApp",
+            "en": "Chat on WhatsApp"
+        },
+        {
+            "section": "contact",
+            "group_key": "social_links",
+            "match_key": "platform",
+            "match_value": "shopee",
+            "field": "label",
+            "id": "Belanja di Shopee",
+            "en": "Shop on Shopee"
+        },
+        {
+            "section": "contact",
+            "group_key": "social_links",
+            "match_key": "platform",
+            "match_value": "tiktok",
+            "field": "label",
+            "id": "Ikuti di TikTok",
+            "en": "Follow on TikTok"
+        }
+    ]
+}
